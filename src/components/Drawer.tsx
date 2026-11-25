@@ -9,8 +9,7 @@ import DrawerCard from "./DrawerCard";
 import FilterChip from "./FilterChip";
 import { useTap } from "../hooks/useTap";
 import { CONFIG } from "../config";
-import iconHideChevrons from "../assets/icons/drawer-hide-chevrons.svg";
-import iconShowChevrons from "../assets/icons/drawer-show-chevrons.svg";
+import PullTab from "./PullTab";
 
 // model-homes has no flag color of its own (it uses the balloon icon, not
 // the flag) — this is only the dot shown on its filter chip.
@@ -97,26 +96,12 @@ export default function Drawer() {
         </div>
       </div>
 
-      <button
-        type="button"
+      <PullTab
         {...toggleTap}
-        // Tucks 70px under the panel's right edge; pl centers the label on
-        // x=38 like Figma, straddling the panel edge rather than the tab.
-        className="absolute left-[calc(100%-70px)] top-[1793px] flex h-[250px] w-[115px] flex-col items-center justify-center gap-[12px] rounded-full bg-mayfair-navy pl-[31px]"
-      >
-        <span className="font-vision text-[24px] font-extrabold uppercase leading-none text-white [writing-mode:vertical-rl]">
-          {open ? "hide" : "show"}
-        </span>
-        {/* Both assets point up; rotating 90deg aims them right (show),
-            flipping first aims them left (hide). */}
-        <span aria-hidden="true" className="flex h-[21px] w-[16px] items-center justify-center">
-          <img
-            src={open ? iconHideChevrons : iconShowChevrons}
-            alt=""
-            className={`h-[16px] w-[21px] max-w-none rotate-90 ${open ? "-scale-y-100" : ""}`}
-          />
-        </span>
-      </button>
+        label={open ? "hide" : "show"}
+        direction={open ? "left" : "right"}
+        tone="navy"
+      />
     </div>
   );
 }

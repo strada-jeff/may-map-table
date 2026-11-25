@@ -1,3 +1,4 @@
+import PullTab, { PULL_TAB_TUCK_PX } from "./PullTab";
 import { useRef, useState, type ReactNode } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { CONFIG } from "../config";
@@ -106,28 +107,20 @@ export default function DetailsView() {
           isOpen ? "pointer-events-auto" : "pointer-events-none"
         }`}
       >
-        {/* Drawer's show/hide tab, at the same screen height but white like
-            this card. Layered over the card so the card's shadow doesn't fall
-            across it, and clipped at the card's edge (its 70px tucked over the
-            card cut away, shadow kept on the other sides) so it reads as part
-            of the card, the label centered in the 45px that's left. Slides
-            away with the panel. */}
-        <button
-          type="button"
+        {/* The drawer's tab, white like this card. Layered over the card so
+            the card's shadow doesn't fall across it, and clipped at the
+            card's edge (the part tucked under it cut away, shadow kept on the
+            other sides) so it reads as part of the card. Slides away with the
+            panel. */}
+        <PullTab
           {...hideTap}
           aria-label="Close details"
-          className="details-view-hide absolute z-[1] left-[calc(100%-70px)] top-[1793px] flex h-[250px] w-[115px] flex-col items-center justify-center gap-[12px] rounded-full bg-white pl-[70px] shadow-[0_4px_10px_0_rgba(0,0,0,0.2)] [clip-path:inset(-20px_-20px_-20px_70px)]"
-        >
-          <span className="font-vision text-[24px] font-extrabold uppercase leading-none text-mayfair-navy [writing-mode:vertical-rl]">
-            hide
-          </span>
-          {/* drawer-hide-chevrons.svg's paths, drawn in the label's navy
-              (the asset is white) and already aimed left. */}
-          <svg aria-hidden="true" viewBox="0 0 16.0388 21.0723" fill="none" className="h-[21px] w-[16px] text-mayfair-navy">
-            <path d="M7.76127 0.786146L1.76127 10.5361L7.76127 20.2861" stroke="currentColor" strokeWidth="3" />
-            <path d="M14.7613 0.786146L8.76127 10.5361L14.7613 20.2861" stroke="currentColor" strokeWidth="3" />
-          </svg>
-        </button>
+          label="hide"
+          direction="left"
+          tone="white"
+          className="details-view-hide z-[1] shadow-[0_4px_10px_0_rgba(0,0,0,0.2)]"
+          style={{ clipPath: `inset(-20px -20px -20px ${PULL_TAB_TUCK_PX}px)` }}
+        />
 
         <div className="details-view-card relative flex h-full flex-col bg-white shadow-[0_4px_10px_0_rgba(0,0,0,0.2)]">
           {/* Keyed by pin so each location starts on its first photo: kept
