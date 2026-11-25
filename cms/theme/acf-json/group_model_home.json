@@ -26,6 +26,22 @@
             "required": 1
         },
         {
+            "key": "field_model_home_neighborhood",
+            "label": "Neighborhood",
+            "name": "neighborhood",
+            "type": "taxonomy",
+            "instructions": "Shown under the builder on the table. Pick one, or add a new one with the +.",
+            "required": 0,
+            "taxonomy": "neighborhood",
+            "field_type": "select",
+            "return_format": "object",
+            "add_term": 1,
+            "save_terms": 1,
+            "load_terms": 1,
+            "allow_null": 1,
+            "multiple": 0
+        },
+        {
             "key": "field_model_home_square_footage",
             "label": "Square footage",
             "name": "square_footage",
@@ -213,5 +229,5 @@
     "hide_on_screen": "",
     "active": true,
     "description": "",
-    "modified": 1793730411
+    "modified": 1795642792
 }

@@ -31,6 +31,7 @@ const basePin = {
   directionsUrl: z.string(),
   iconOffset: z.object({ x: z.number(), y: z.number() }).optional(),
   artwork: z.string().optional(),
+  neighborhood: z.string().optional(),
 };
 
 const modelHome: z.ZodType<ModelHome> = z.object({
@@ -54,7 +55,6 @@ const location: z.ZodType<Location> = z.object({
   kind: z.literal("location"),
   categoryId: z.string(),
   title: z.string(),
-  location: z.string(),
   description: z.string(),
   trail: z.array(z.array(point).min(2)).min(1).optional(),
 });

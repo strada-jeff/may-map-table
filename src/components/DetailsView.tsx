@@ -140,7 +140,7 @@ export default function DetailsView() {
           <div key={`body-${pin.id}`} className="details-view-body flex min-h-0 flex-1 overflow-y-auto">
             <div className="details-view-primary flex min-w-0 flex-1 flex-col pb-[calc(var(--bezel)+84px)] pl-[calc(var(--bezel)+154px)] pr-[131px]">
               {pin.kind === "model-home" ? (
-                <div className="details-view-modelhome-info flex flex-col pt-[160px]">
+                <div className="details-view-modelhome-info flex flex-col pt-[100px]">
                   <p className="details-view-builder font-vision text-[40px] leading-[54px] text-mayfair-navy">{builderName}</p>
                   <p className="details-view-title font-vision text-[70px] leading-[84px] text-mayfair-navy">{pin.name}</p>
                   {pin.collection && (
@@ -149,7 +149,7 @@ export default function DetailsView() {
                     </p>
                   )}
 
-                  <div className="details-view-stats mt-[51px] flex w-[1260px] max-w-full flex-col">
+                  <div className="details-view-stats mt-[37px] flex w-[1260px] max-w-full flex-col">
                     <StatRow>Square footage: {formatRange(pin.squareFootage)}</StatRow>
                     <StatRow>
                       <span className="details-view-stat-item">Beds: {formatRange(pin.beds)}</span>
@@ -171,13 +171,19 @@ export default function DetailsView() {
                     )}
                     <StatRow>Price: {pin.priceText}</StatRow>
                   </div>
+                  {/* Figma 2605:12149: under the stats, 26px below the last rule. */}
+                  {pin.neighborhood && (
+                    <p className="details-view-neighborhood mt-[26px] mb-[26px] font-vision text-[30px] font-extrabold uppercase leading-[54px] tracking-[0.05em] text-mayfair-navy">
+                      Neighborhood: {pin.neighborhood}
+                    </p>
+                  )}
                 </div>
               ) : (
                 <div className="details-view-location-info flex max-w-[1116px] flex-col pt-[155px]">
                   <p className="details-view-title font-vision text-[70px] leading-[84px] text-mayfair-navy">{pin.title}</p>
-                  {pin.location && (
+                  {pin.neighborhood && (
                     <p className="details-view-location mt-[10px] font-vision text-[30px] font-extrabold uppercase leading-[54px] tracking-[0.05em] text-mayfair-navy">
-                      {pin.location}
+                      {pin.neighborhood}
                     </p>
                   )}
                   <div className="details-view-description mt-[47px] flex flex-col gap-[20px] font-vision text-[30px] leading-[50px] text-mayfair-navy">

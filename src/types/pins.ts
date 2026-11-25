@@ -56,6 +56,8 @@ type BasePin = {
    * are on. An id the art no longer has is ignored (the CMS flags it).
    */
   artwork?: string;
+  /** From the CMS's shared Neighborhoods list; left off when unset. */
+  neighborhood?: string;
 };
 
 export type ModelHome = BasePin & {
@@ -79,7 +81,6 @@ export type Location = BasePin & {
   kind: "location";
   categoryId: Category["id"];
   title: string;
-  location: string;
   /** Blank-line-separated paragraphs; each renders as its own <p>. */
   description: string;
   /**

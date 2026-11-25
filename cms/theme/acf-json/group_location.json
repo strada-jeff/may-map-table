@@ -19,12 +19,20 @@
             "multiple": 0
         },
         {
-            "key": "field_location_location",
-            "label": "Neighborhood / area",
-            "name": "location",
-            "type": "text",
-            "instructions": "e.g. Midtown Mayfair. Optional: left blank, the line is hidden.",
-            "required": 0
+            "key": "field_location_neighborhood",
+            "label": "Neighborhood",
+            "name": "neighborhood",
+            "type": "taxonomy",
+            "instructions": "Optional: left blank, the line is hidden. Pick one, or add a new one with the +.",
+            "required": 0,
+            "taxonomy": "neighborhood",
+            "field_type": "select",
+            "return_format": "object",
+            "add_term": 1,
+            "save_terms": 1,
+            "load_terms": 1,
+            "allow_null": 1,
+            "multiple": 0
         },
         {
             "key": "field_location_description",
@@ -80,5 +88,5 @@
     "hide_on_screen": "",
     "active": true,
     "description": "",
-    "modified": 1795638190
+    "modified": 1795642930
 }

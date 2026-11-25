@@ -114,6 +114,8 @@ function maytable_model_home( WP_Post $post ): array {
 	if ( ! in_array( $garage['min'] ?? null, [ null, '' ], true ) ) $home['garage'] = maytable_range( $garage );
 	$stories = get_field( 'stories', $post );
 	if ( ! in_array( $stories, [ null, '', false ], true ) ) $home['stories'] = (float) $stories;
+	$neighborhood = maytable_neighborhood( $post );
+	if ( $neighborhood !== '' ) $home['neighborhood'] = $neighborhood;
 
 	return $home;
 }
@@ -124,9 +126,10 @@ function maytable_location( WP_Post $post ): array {
 		'kind'        => 'location',
 		'categoryId'  => $category ? $category->slug : '',
 		'title'       => $post->post_title,
-		'location'    => (string) get_field( 'location', $post ),
 		'description' => (string) get_field( 'description', $post ),
 	];
+	$neighborhood = maytable_neighborhood( $post );
+	if ( $neighborhood !== '' ) $location['neighborhood'] = $neighborhood;
 	// Location.trail in pins.ts: only when "Show on map" is Trail path and
 	// one is drawn; otherwise the kiosk shows directions.
 	if ( get_field( 'map_action', $post ) === 'trail' ) {
@@ -134,6 +137,12 @@ function maytable_location( WP_Post $post ): array {
 		if ( $trail ) $location['trail'] = $trail;
 	}
 	return $location;
+}
+
+/** The pin's term from the shared Neighborhoods list, or '' when none is picked. */
+function maytable_neighborhood( WP_Post $post ): string {
+	$term = get_field( 'neighborhood', $post );
+	return $term instanceof WP_Term ? $term->name : '';
 }
 
 /**

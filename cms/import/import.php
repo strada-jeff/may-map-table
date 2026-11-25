@@ -84,7 +84,10 @@ foreach ( $content['locations'] as $order => $location ) {
 		$term_id = $category_term_ids[ $location['categoryId'] ];
 		update_field( 'field_location_category', $term_id, $id );
 		wp_set_object_terms( $id, [ $term_id ], 'map_category' );
-		update_field( 'field_location_location', $location['location'], $id );
+		// Onto the shared Neighborhoods list (created on first use); blank clears
+		// it. The spreadsheet's export still calls it "location".
+		$neighborhood = trim( (string) ( $location['neighborhood'] ?? $location['location'] ?? '' ) );
+		wp_set_object_terms( $id, $neighborhood !== '' ? [ $neighborhood ] : [], 'neighborhood' );
 		update_field( 'field_location_description', $location['description'], $id );
 	}
 	maytable_add_gallery_images( $id, $location['id'] );

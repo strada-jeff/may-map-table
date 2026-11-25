@@ -47,6 +47,18 @@ add_action( 'init', function () {
 		'hierarchical'      => true,
 		'meta_box_cb'       => false,
 	] );
+
+	// A shared list, so a neighborhood is spelled the same on every model
+	// home and location; picked (or added) through each group's field.
+	register_taxonomy( 'neighborhood', [ 'model_home', 'location' ], [
+		'labels'            => maytable_labels( 'Neighborhood', 'Neighborhoods' ),
+		'public'            => false,
+		'show_ui'           => true,
+		'show_in_rest'      => false,
+		'show_admin_column' => true,
+		'hierarchical'      => false,
+		'meta_box_cb'       => false,
+	] );
 } );
 
 /** Keeps "model-homes" out of a location's Category choices. */

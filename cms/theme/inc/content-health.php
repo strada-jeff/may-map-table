@@ -32,7 +32,7 @@ function maytable_issue_types(): array {
 		'no-photos'      => [ 'warning', 'No photos' ],
 		'no-hours'       => [ 'warning', 'No hours' ],
 		'no-collection'  => [ 'warning', 'No collection' ],
-		'no-area'        => [ 'warning', 'No neighborhood / area' ],
+		'no-neighborhood' => [ 'warning', 'No neighborhood' ],
 		'overlap'        => [ 'warning', 'Icons overlap on the map' ],
 		'no-trail'       => [ 'warning', 'Set to show a trail, but none is drawn (shows directions)' ],
 	];
@@ -107,12 +107,13 @@ function maytable_content_issues( int $include_post_id = 0 ): array {
 			if ( $pin['builderId'] === '' ) $flag( 'no-builder' );
 			if ( $pin['hours'] === '' ) $flag( 'no-hours' );
 			if ( $pin['collection'] === '' ) $flag( 'no-collection' );
+			if ( ! isset( $pin['neighborhood'] ) ) $flag( 'no-neighborhood' );
 			$text = [ $pin['name'], $pin['collection'], $pin['hours'], $pin['priceText'], $pin['address'] ];
 		} else {
 			if ( $pin['categoryId'] === '' ) $flag( 'no-category' );
-			if ( $pin['location'] === '' ) $flag( 'no-area' );
+			if ( ! isset( $pin['neighborhood'] ) ) $flag( 'no-neighborhood' );
 			if ( get_field( 'map_action', $post ) === 'trail' && ! isset( $pin['trail'] ) ) $flag( 'no-trail' );
-			$text = [ $pin['title'], $pin['location'], $pin['description'], $pin['address'] ];
+			$text = [ $pin['title'], $pin['neighborhood'] ?? '', $pin['description'], $pin['address'] ];
 		}
 		if ( preg_match( MAYTABLE_PLACEHOLDER, implode( "\n", $text ) ) ) $flag( 'placeholder' );
 	}
