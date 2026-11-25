@@ -4,6 +4,8 @@ import flagIcon from "../assets/icons/key-flag.svg";
 import balloonIcon from "../assets/icons/key-balloon.svg";
 import { useTap } from "../hooks/useTap";
 import { useSideModal } from "../hooks/SideModalContext";
+import { useDetails } from "../hooks/DetailsContext";
+import { useRoute } from "../hooks/RouteContext";
 
 const keyLabel = "font-vision text-[26px] font-extrabold uppercase leading-[26px] tracking-[0.52px] whitespace-nowrap";
 
@@ -11,14 +13,24 @@ const keyLabel = "font-vision text-[26px] font-extrabold uppercase leading-[26px
  * Figma "key/help area" (2598:6142): a white pill centred along the bottom
  * edge, on the bezel. A map key (what flags and balloons are) on the left,
  * then the help and "keep in touch" buttons. Gaps and padding are Figma's.
+ * Drops off the bottom edge while a pin's details or a route is up, out of
+ * the way of the panel and the route's labels.
  */
 export default function KeyHelpBar() {
   const { open } = useSideModal();
   const helpTap = useTap(() => open("help"));
   const signupTap = useTap(() => open("signup"));
+  const { activePinId } = useDetails();
+  const { activeRoute } = useRoute();
+  const hidden = activePinId !== null || activeRoute !== null;
 
   return (
-    <div className="key-help-bar absolute bottom-[var(--bezel)] left-1/2 z-40 flex h-[124px] w-[1308px] -translate-x-1/2 items-center rounded-[110px] bg-white pl-[57px] shadow-[0_4px_10px_0_rgba(0,0,0,0.2)]">
+    <div
+      aria-hidden={hidden}
+      className={`key-help-bar absolute bottom-[var(--bezel)] left-1/2 z-40 flex h-[124px] w-[1308px] -translate-x-1/2 items-center rounded-[110px] bg-white pl-[57px] shadow-[0_4px_10px_0_rgba(0,0,0,0.2)] transition-[translate,opacity] duration-300 ease-out ${
+        hidden ? "pointer-events-none translate-y-[calc(100%+var(--bezel)+20px)] opacity-0" : ""
+      }`}
+    >
       <span className={`${keyLabel} text-[#939598]`}>click to view:</span>
       <span className={`${keyLabel} ml-[41px] text-mayfair-navy`}>landmarks</span>
       {/* The key's icons sit a few px below centre in Figma. */}
