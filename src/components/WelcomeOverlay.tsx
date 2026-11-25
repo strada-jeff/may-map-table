@@ -7,6 +7,7 @@ import ExploreCta from "./ExploreCta";
 import { useCategories } from "../hooks/useCategories";
 import { useFilter } from "../hooks/FilterContext";
 import { useWelcome } from "../hooks/WelcomeContext";
+import { useDrawer } from "../hooks/DrawerContext";
 
 // Only clicking a button should dismiss the overlay — clicks on the
 // backdrop itself must not, so background activity never bubbles up to
@@ -17,6 +18,7 @@ export default function WelcomeOverlay() {
   const { isIdle, dismiss, explore } = useWelcome();
   const categories = useCategories();
   const { setActiveCategoryId } = useFilter();
+  const { setOpen: setDrawerOpen } = useDrawer();
   // Set by whichever button dismissed the overlay. The logo only zooms up
   // toward the viewer on the way out via "view the map"; it has no
   // transition otherwise, so it snaps back to normal size when the overlay
@@ -69,6 +71,9 @@ export default function WelcomeOverlay() {
             onClick={() => {
               setExitByExplore(false);
               setActiveCategoryId(category.id);
+              // Open the drawer alongside the filter (same batch), so the
+              // category fit in FilterEffects frames pins clear of it.
+              setDrawerOpen(true);
               dismiss();
             }}
           />
