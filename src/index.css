@@ -139,6 +139,17 @@ body {
   animation: rotate-ring-spin 20s linear infinite;
 }
 
+/* The resting you-are-here badge's "YOU ARE HERE" ring (Figma youarehere,
+   2605:12252): one turn every 12s. Paused while the map moves, like the
+   marker pulses. */
+.you-are-here-spin {
+  animation: rotate-ring-spin 12s linear infinite;
+}
+
+.map-moving .you-are-here-spin {
+  animation-play-state: paused;
+}
+
 .destination-marker-inner {
   transition: transform 260ms ease;
   transform: translateY(0);

@@ -13,6 +13,7 @@ import DebugTouchSettings from "./DebugTouchSettings";
 import DebugLottie from "./DebugLottie";
 import DebugSwitcher from "./DebugSwitcher";
 import DebugEntryButton from "./DebugEntryButton";
+import YouAreHereMarker from "./YouAreHereMarker";
 import DestinationMarkers from "./DestinationMarkers";
 import LottieMarkers from "./LottieMarkers";
 import RouteSvgLayer from "./RouteSvgLayer";
@@ -75,6 +76,7 @@ function MapView({ rotated }: { rotated: boolean }) {
           <ArtworkTiles />
           {/* Scenery stands in for tile art, so it sits with the tiles: under the pins. */}
           <LottieMarkers />
+          <YouAreHereMarker />
           <DestinationMarkers />
           <svg
             className="pointer-events-none absolute inset-0 size-full overflow-visible"
