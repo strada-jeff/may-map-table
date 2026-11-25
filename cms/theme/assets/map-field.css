@@ -151,3 +151,78 @@
 .maytable-map__artwork-preview img {
   display: block;
 }
+
+/* ── Trail path (locations set to "Show on map: Trail path") ── */
+
+/* The map edits it; the raw JSON stays out of the way. */
+.acf-field[data-key="field_location_trail"] {
+  display: none !important;
+}
+
+.maytable-map__pin-tools,
+.maytable-map__trail-tools {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.maytable-map:not(.can-draw-trail) .maytable-map__trail-only,
+.maytable-map:not(.is-trail-mode) .maytable-map__trail-tools,
+.maytable-map.is-trail-mode .maytable-map__pin-tools {
+  display: none;
+}
+
+.maytable-map__trail-line {
+  fill: none;
+  stroke: #8c3fd6;
+  stroke-width: 3px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+.maytable-map__trail-line.is-active {
+  opacity: 1;
+}
+
+/* A wider, invisible line to click on (adds a point there). */
+.maytable-map__trail-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+  cursor: copy;
+}
+
+.maytable-map__trail-point {
+  fill: #fff;
+  stroke: #8c3fd6;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+  cursor: move;
+}
+
+.maytable-map__trail-point.is-active {
+  fill: #8c3fd6;
+  stroke: #fff;
+}
+
+/* Where the next click continues the segment from. */
+.maytable-map__trail-point.is-end {
+  fill: #fff;
+  stroke: #8c3fd6;
+  stroke-width: 3px;
+}
+
+/* Editable only in Draw trail; otherwise just shown. */
+.maytable-map.is-trail-mode .maytable-map__trail-hit {
+  pointer-events: stroke;
+}
+
+.maytable-map.is-trail-mode .maytable-map__trail-point {
+  pointer-events: all;
+}

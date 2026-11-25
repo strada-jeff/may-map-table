@@ -120,13 +120,39 @@ function maytable_model_home( WP_Post $post ): array {
 
 function maytable_location( WP_Post $post ): array {
 	$category = get_field( 'category', $post );
-	return maytable_pin( $post ) + [
+	$location = maytable_pin( $post ) + [
 		'kind'        => 'location',
 		'categoryId'  => $category ? $category->slug : '',
 		'title'       => $post->post_title,
 		'location'    => (string) get_field( 'location', $post ),
 		'description' => (string) get_field( 'description', $post ),
 	];
+	// Location.trail in pins.ts: only when "Show on map" is Trail path and
+	// one is drawn; otherwise the kiosk shows directions.
+	if ( get_field( 'map_action', $post ) === 'trail' ) {
+		$trail = maytable_trail( (string) get_field( 'trail', $post ) );
+		if ( $trail ) $location['trail'] = $trail;
+	}
+	return $location;
+}
+
+/**
+ * The Trail path field's JSON ([[[x, y], ...], ...], drawn by
+ * assets/map-field.js) as clean segments: number pairs only, and segments
+ * of at least two points.
+ */
+function maytable_trail( string $json ): array {
+	$segments = [];
+	foreach ( (array) json_decode( $json, true ) as $segment ) {
+		$points = [];
+		foreach ( (array) $segment as $point ) {
+			if ( is_array( $point ) && count( $point ) === 2 && is_numeric( $point[0] ?? null ) && is_numeric( $point[1] ?? null ) ) {
+				$points[] = [ (float) $point[0], (float) $point[1] ];
+			}
+		}
+		if ( count( $points ) >= 2 ) $segments[] = $points;
+	}
+	return $segments;
 }
 
 /** The fields every pin shares (BasePin in pins.ts). */

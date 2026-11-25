@@ -21,6 +21,7 @@
 	const LABELS = {
 		details: (l) => `Viewed ${l}`,
 		directions: (l) => `Directions to ${l}`,
+		trail: (l) => `Showed the trail at ${l}`,
 		filter: (l) => `Filtered: ${l}`,
 		drawer: () => 'Opened the list',
 		help: () => 'Opened help',

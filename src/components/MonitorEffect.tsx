@@ -51,7 +51,10 @@ function Reporter() {
   }, [isIdle]);
 
   useOnChange(activePinId, (id) => id && report("details", pinName(id)));
-  useOnChange(activeRoute?.destinationId ?? null, (id) => id && report("directions", pinName(id)));
+  useOnChange(
+    activeRoute ? `${activeRoute.kind}:${activeRoute.destinationId}` : null,
+    () => activeRoute && report(activeRoute.kind, pinName(activeRoute.destinationId)),
+  );
   useOnChange(activeCategoryId, (id) => {
     if (isIdle) return;
     report("filter", id ? (categories.find((category) => category.id === id)?.label ?? id) : "All");

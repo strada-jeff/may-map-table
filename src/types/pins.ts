@@ -82,6 +82,12 @@ export type Location = BasePin & {
   location: string;
   /** Blank-line-separated paragraphs; each renders as its own <p>. */
   description: string;
+  /**
+   * Set when the CMS's Map action is "Trail path": the admin-drawn trail,
+   * one or more polylines in artwork px. "show on map" then highlights
+   * these instead of routing from the table's origin. Absent → directions.
+   */
+  trail?: Point[][];
 };
 
 export type MapPin = ModelHome | Location;

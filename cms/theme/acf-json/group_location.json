@@ -35,6 +35,32 @@
             "required": 1,
             "rows": 6,
             "new_lines": ""
+        },
+        {
+            "key": "field_location_map_action",
+            "label": "Show on map",
+            "name": "map_action",
+            "type": "button_group",
+            "instructions": "What \"show on map\" highlights. Directions: the route from the table. Trail path: the trail drawn on the Map position map (choose Draw trail there).",
+            "required": 0,
+            "choices": {
+                "directions": "Directions",
+                "trail": "Trail path"
+            },
+            "default_value": "directions",
+            "return_format": "value",
+            "allow_null": 0,
+            "layout": "horizontal"
+        },
+        {
+            "key": "field_location_trail",
+            "label": "Trail path",
+            "name": "trail",
+            "type": "textarea",
+            "instructions": "Drawn on the Map position map (hidden here). JSON line segments in map units.",
+            "required": 0,
+            "rows": 2,
+            "new_lines": ""
         }
     ],
     "location": [
@@ -54,5 +80,5 @@
     "hide_on_screen": "",
     "active": true,
     "description": "",
-    "modified": 1793291250
+    "modified": 1795638190
 }

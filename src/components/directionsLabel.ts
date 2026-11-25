@@ -47,7 +47,8 @@ type Choice = {
   /** Where the marker is drawn (its iconOffset-nudged position), map units. */
   position: Point;
   anchor: readonly [number, number];
-  route: readonly Point[];
+  /** The route's polylines (a trail can have several). */
+  lines: readonly (readonly Point[])[];
   piece: ArtworkPiece | undefined;
   /** The scale the route is framed at: sets how much map the label covers. */
   scale: number;
@@ -60,10 +61,10 @@ type Choice = {
  * keeps a fixed screen size while the map zooms (KeepScale), so map
  * features are brought into the marker's own px for the comparison.
  */
-export function chooseLabelSide({ position, anchor, route, piece, scale, size }: Choice): { side: LabelSide; costs: Record<LabelSide, number> } {
+export function chooseLabelSide({ position, anchor, lines, piece, scale, size }: Choice): { side: LabelSide; costs: Record<LabelSide, number> } {
   const k = scale / pinSize(scale); // map units -> marker px
   const local = ([x, y]: Point): Point => [(x - position[0]) * k, (y - position[1]) * k];
-  const line = route.map(local);
+  const localLines = lines.map((line) => line.map(local));
   const art: Rect | null = piece
     ? (() => {
         const [x, y, w, h] = piece.box;
@@ -78,7 +79,8 @@ export function chooseLabelSide({ position, anchor, route, piece, scale, size }:
     const [l, t, r, b] = labelRect(side, size, anchor);
     const rect: Rect = [l - CLEARANCE_PX, t - CLEARANCE_PX, r + CLEARANCE_PX, b + CLEARANCE_PX];
     let routeInside = 0;
-    for (let i = 1; i < line.length; i++) routeInside += clippedLength(line[i - 1], line[i], rect);
+    for (const line of localLines)
+      for (let i = 1; i < line.length; i++) routeInside += clippedLength(line[i - 1], line[i], rect);
     costs[side] = routeInside * ROUTE_WEIGHT + (art ? overlapArea(rect, art) : 0);
   }
   // Strictly lower only, so ties fall to the earlier (preferred) side.

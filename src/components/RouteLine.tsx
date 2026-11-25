@@ -115,10 +115,16 @@ const MASK_HEIGHT = CONFIG.map.height + 2 * MASK_MARGIN;
  */
 export default function RouteLine({ route, fadeOut }: RouteLineProps) {
   const controls = useMapControls();
-  const points = useMemo<[number, number][]>(
-    () => route.coordinates.map(([x, y]) => [x, y]),
-    [route.coordinates],
+  // A trail can have several lines; directions always have one.
+  const lines = useMemo<[number, number][][]>(
+    () =>
+      route.lines
+        .map((line) => line.map(([x, y]): [number, number] => [x, y]))
+        .filter((line) => line.length >= 2),
+    [route.lines],
   );
+  const points = useMemo(() => lines.flat(), [lines]);
+  const hasArrow = route.kind === "directions";
   const badgePoint = useMemo<[number, number]>(
     () =>
       resolveMapPoint(
@@ -186,7 +192,7 @@ export default function RouteLine({ route, fadeOut }: RouteLineProps) {
       const choice = chooseLabelSide({
         position: destination.position,
         anchor: markerAnchor(destination),
-        route: points,
+        lines,
         piece: artworkPiece(destination.artwork),
         scale: target.scale,
         size: labelSize.current,
@@ -204,14 +210,15 @@ export default function RouteLine({ route, fadeOut }: RouteLineProps) {
       const drawProxy = { t: 0 };
       const arrowProxy = { t: 0 };
       timeline = gsap.timeline();
-      timeline
-        .to(drawProxy, {
-          t: 1,
-          duration: DRAW_DURATION_S,
-          ease: "power2.inOut",
-          onUpdate: () => setDrawT(drawProxy.t),
-        })
-        .to(
+      timeline.to(drawProxy, {
+        t: 1,
+        duration: DRAW_DURATION_S,
+        ease: "power2.inOut",
+        onUpdate: () => setDrawT(drawProxy.t),
+      });
+      // A trail has no one direction of travel: no arrowhead.
+      if (hasArrow)
+        timeline.to(
           arrowProxy,
           {
             t: 1,
@@ -231,16 +238,19 @@ export default function RouteLine({ route, fadeOut }: RouteLineProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route, points]);
 
-  if (points.length < 2) return null;
+  if (lines.length === 0) return null;
 
-  const pointsAttr = points.map(([x, y]) => `${x},${y}`).join(" ");
-  let totalLength = 0;
-  for (let i = 1; i < points.length; i++)
-    totalLength += distance(points[i - 1]!, points[i]!);
-  const dashOffset = totalLength * (1 - drawT);
+  // Every line draws in together over the same time, each revealing its
+  // own length.
+  const drawn = lines.map((line) => {
+    let length = 0;
+    for (let i = 1; i < line.length; i++) length += distance(line[i - 1]!, line[i]!);
+    return { attr: line.map(([x, y]) => `${x},${y}`).join(" "), length };
+  });
 
-  const [endX, endY] = points[points.length - 1]!;
-  const [prevX, prevY] = points[points.length - 2]!;
+  const last = lines[lines.length - 1]!;
+  const [endX, endY] = last[last.length - 1]!;
+  const [prevX, prevY] = last[last.length - 2]!;
   const arrowAngle = (Math.atan2(endY - prevY, endX - prevX) * 180) / Math.PI;
 
   return (
@@ -290,17 +300,20 @@ export default function RouteLine({ route, fadeOut }: RouteLineProps) {
           width={MASK_WIDTH}
           height={MASK_HEIGHT}
         >
-          <polyline
-            points={pointsAttr}
-            fill="none"
-            stroke="#fff"
-            strokeWidth={MASK_STROKE_WIDTH}
-            vectorEffect="non-scaling-stroke"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeDasharray={`${totalLength} ${totalLength}`}
-            strokeDashoffset={dashOffset}
-          />
+          {drawn.map(({ attr, length }, i) => (
+            <polyline
+              key={i}
+              points={attr}
+              fill="none"
+              stroke="#fff"
+              strokeWidth={MASK_STROKE_WIDTH}
+              vectorEffect="non-scaling-stroke"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeDasharray={`${length} ${length}`}
+              strokeDashoffset={length * (1 - drawT)}
+            />
+          ))}
         </mask>
         <filter
           id={SKETCH_FILTER_ID}
@@ -376,38 +389,44 @@ export default function RouteLine({ route, fadeOut }: RouteLineProps) {
       </defs>
       <g mask={`url(#${BADGE_CUTOUT_MASK_ID})`}>
         <g mask={`url(#${MASK_ID})`} filter={`url(#${SKETCH_FILTER_ID})`}>
-          <polyline
-            points={pointsAttr}
-            fill="none"
-            stroke="#152f3c"
-            strokeOpacity={0.35}
-            strokeWidth={SHADOW_STROKE_WIDTH}
-            vectorEffect="non-scaling-stroke"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeDasharray={DASH_ARRAY}
-          />
-          <polyline
-            points={pointsAttr}
-            fill="none"
-            stroke="#ffffff"
-            strokeWidth={LINE_STROKE_WIDTH}
-            vectorEffect="non-scaling-stroke"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeDasharray={DASH_ARRAY}
-          />
+          {drawn.map(({ attr }, i) => (
+            <g key={i}>
+              <polyline
+                points={attr}
+                fill="none"
+                stroke="#152f3c"
+                strokeOpacity={0.35}
+                strokeWidth={SHADOW_STROKE_WIDTH}
+                vectorEffect="non-scaling-stroke"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeDasharray={DASH_ARRAY}
+              />
+              <polyline
+                points={attr}
+                fill="none"
+                stroke="#ffffff"
+                strokeWidth={LINE_STROKE_WIDTH}
+                vectorEffect="non-scaling-stroke"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeDasharray={DASH_ARRAY}
+              />
+            </g>
+          ))}
         </g>
-        <g
-          transform={`translate(${endX}, ${endY}) rotate(${arrowAngle}) scale(${0.5 + 0.5 * arrowT})`}
-          opacity={arrowT}
-          filter={`url(#${ARROW_SKETCH_FILTER_ID})`}
-        >
-          <path
-            d={`M${-ARROW_SIZE},${-ARROW_SIZE} L${ARROW_SIZE * 0.9},0 L${-ARROW_SIZE},${ARROW_SIZE} Z`}
-            fill="#ffffff"
-          />
-        </g>
+        {hasArrow && (
+          <g
+            transform={`translate(${endX}, ${endY}) rotate(${arrowAngle}) scale(${0.5 + 0.5 * arrowT})`}
+            opacity={arrowT}
+            filter={`url(#${ARROW_SKETCH_FILTER_ID})`}
+          >
+            <path
+              d={`M${-ARROW_SIZE},${-ARROW_SIZE} L${ARROW_SIZE * 0.9},0 L${-ARROW_SIZE},${ARROW_SIZE} Z`}
+              fill="#ffffff"
+            />
+          </g>
+        )}
       </g>
       {badgePoint && (
         <g

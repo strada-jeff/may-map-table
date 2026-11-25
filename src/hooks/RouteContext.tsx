@@ -105,6 +105,18 @@ export function RouteProvider({ children }: { children: ReactNode }) {
 
   const routeTo = useCallback((destinationId: string) => {
     const route = plan.routes.get(destinationId);
+    // A trail is shown as drawn; the badge marks the origin that would
+    // have routed there (or the first), just for orientation.
+    const pin = pins.find((p) => p.id === destinationId);
+    if (pin?.kind === "location" && pin.trail) {
+      setActiveRoute({
+        kind: "trail",
+        destinationId,
+        originId: route?.originId ?? origins[0]!.id,
+        lines: pin.trail,
+      });
+      return;
+    }
     if (!route) {
       console.warn(
         `No route to "${destinationId}" — it may have no anchor in the data, or may be ` +
@@ -114,12 +126,12 @@ export function RouteProvider({ children }: { children: ReactNode }) {
       return;
     }
     setActiveRoute({
+      kind: "directions",
       destinationId,
       originId: route.originId,
-      coordinates: route.coordinates,
-      distance: route.distance,
+      lines: [route.coordinates],
     });
-  }, [plan]);
+  }, [plan, pins]);
 
   const clearRoute = useCallback(() => setActiveRoute(null), []);
 

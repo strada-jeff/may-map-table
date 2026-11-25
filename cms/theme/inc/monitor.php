@@ -32,7 +32,7 @@ const MAYTABLE_MONITOR_RATE_LIMIT  = 60; // requests a minute from one address; 
 const MAYTABLE_MONITOR_MAX_BODY    = 16384; // bytes; a full kiosk batch is ~4 KB
 const MAYTABLE_MONITOR_TYPES       = [
 	'session_start', 'session_end', 'heartbeat',
-	'details', 'directions', 'filter', 'drawer', 'help', 'signup', 'rotate',
+	'details', 'directions', 'trail', 'filter', 'drawer', 'help', 'signup', 'rotate',
 ];
 
 /* --------------------------------------------------------------- roles */

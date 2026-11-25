@@ -56,6 +56,7 @@ const location: z.ZodType<Location> = z.object({
   title: z.string(),
   location: z.string(),
   description: z.string(),
+  trail: z.array(z.array(point).min(2)).min(1).optional(),
 });
 
 /** GET /wp-json/maytable/v1/content (cms/theme/inc/rest.php). */

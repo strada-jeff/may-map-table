@@ -20,6 +20,7 @@ export type MonitorEventType =
   | "heartbeat"
   | "details"
   | "directions"
+  | "trail"
   | "filter"
   | "drawer"
   | "help"

@@ -34,6 +34,7 @@ function maytable_issue_types(): array {
 		'no-collection'  => [ 'warning', 'No collection' ],
 		'no-area'        => [ 'warning', 'No neighborhood / area' ],
 		'overlap'        => [ 'warning', 'Icons overlap on the map' ],
+		'no-trail'       => [ 'warning', 'Set to show a trail, but none is drawn (shows directions)' ],
 	];
 }
 
@@ -91,9 +92,12 @@ function maytable_content_issues( int $include_post_id = 0 ): array {
 		elseif ( ! preg_match( '#^https?://#i', $pin['directionsUrl'] ) || ! filter_var( $pin['directionsUrl'], FILTER_VALIDATE_URL ) ) $flag( 'bad-directions' );
 		if ( $pin['address'] === '' ) $flag( 'no-address' );
 
-		$near = maytable_nearest_road( $pin['anchor'], $map['roads'] );
-		if ( $near['distance'] > $map['maxSnapDistance'] ) $flag( 'far', (string) round( $near['distance'] ) );
-		if ( in_array( $near['road'], $map['unreachableRoads'], true ) ) $flag( 'unreachable' );
+		// A pin showing its trail isn't routed to, so its road doesn't matter.
+		if ( ! isset( $pin['trail'] ) ) {
+			$near = maytable_nearest_road( $pin['anchor'], $map['roads'] );
+			if ( $near['distance'] > $map['maxSnapDistance'] ) $flag( 'far', (string) round( $near['distance'] ) );
+			if ( in_array( $near['road'], $map['unreachableRoads'], true ) ) $flag( 'unreachable' );
+		}
 
 		if ( ! $pin['images'] ) $flag( 'no-photos' );
 		// A "PIN" layer renamed or removed in the art since it was picked.
@@ -107,6 +111,7 @@ function maytable_content_issues( int $include_post_id = 0 ): array {
 		} else {
 			if ( $pin['categoryId'] === '' ) $flag( 'no-category' );
 			if ( $pin['location'] === '' ) $flag( 'no-area' );
+			if ( get_field( 'map_action', $post ) === 'trail' && ! isset( $pin['trail'] ) ) $flag( 'no-trail' );
 			$text = [ $pin['title'], $pin['location'], $pin['description'], $pin['address'] ];
 		}
 		if ( preg_match( MAYTABLE_PLACEHOLDER, implode( "\n", $text ) ) ) $flag( 'placeholder' );
