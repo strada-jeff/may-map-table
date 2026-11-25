@@ -16,8 +16,7 @@ import MonitorEffect from './components/MonitorEffect'
 import Drawer from './components/Drawer'
 import DetailsView from './components/DetailsView'
 import SidePanel from './components/SidePanel'
-import SignupCta from './components/SignupCta'
-import HelpCta from './components/HelpCta'
+import KeyHelpBar from './components/KeyHelpBar'
 import RotateControl from './components/RotateControl'
 import CompassControl from './components/CompassControl'
 import { useRotatedInputCorrection } from './hooks/useRotatedInputCorrection'
@@ -62,9 +61,8 @@ function MapExperience() {
           <DetailsView />
           <SidePanel />
           <CompassControl />
-          <SignupCta />
           <RotateControl />
-          <HelpCta />
+          <KeyHelpBar />
           <WelcomeOverlay />
           <IdleResetEffect />
           <MonitorEffect />
