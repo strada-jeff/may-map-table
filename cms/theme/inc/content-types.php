@@ -68,6 +68,22 @@ add_filter( 'acf/fields/taxonomy/query/name=category', function ( $args ) {
 	return $args;
 } );
 
+/**
+ * Temporary, for moving locations onto the Neighborhoods list: shows the text
+ * typed into the old "Neighborhood / area" field (still saved as `location`
+ * meta) under the new field, until the location is saved with a neighborhood.
+ * Remove it, and the old meta, once every location has one.
+ */
+add_filter( 'acf/prepare_field/key=field_location_neighborhood', function ( $field ) {
+	$post_id = get_the_ID();
+	if ( ! $post_id || has_term( '', 'neighborhood', $post_id ) ) return $field;
+	$typed = trim( (string) get_post_meta( $post_id, 'location', true ) );
+	if ( $typed !== '' ) {
+		$field['instructions'] .= '<br><strong>Previously typed:</strong> ' . esc_html( $typed );
+	}
+	return $field;
+} );
+
 function maytable_labels( string $singular, string $plural ): array {
 	return [
 		'name'          => $plural,
