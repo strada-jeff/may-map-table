@@ -47,7 +47,8 @@ When the table goes idle (welcome screen), it rechecks the CMS and reloads if th
 | Script | What it does |
 |---|---|
 | `npm run build` | Snapshot content (if reachable), build the network, typecheck, build the app |
-| `npm run build:network` | `public/network.svg` → `src/data/generated/` (roads, origins) and `cms/theme/assets/map-data.json` |
+| `npm run build:network` | `public/network.svg` → `src/data/generated/` (roads, origins) and `cms/theme/assets/map-data.json`, then `build:cms-routing` |
+| `npm run build:cms-routing` | `src/routing/` → `cms/theme/assets/routing.js`, the planner the admin map field previews routes with. Rerun after changing `src/routing/` |
 | `npm run build:artwork` | `public/base.svg` → `public/artwork-tiles/`, then `build:cms-map`, `build:overview` and `build:pieces` |
 | `npm run build:cms-map` | `public/base.svg` → `cms/theme/assets/map.webp`, the admin map field's image (animated art included) |
 | `npm run build:overview` | `public/base.svg` → `public/overview.jpg`, the minimap's image |

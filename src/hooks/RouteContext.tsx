@@ -70,13 +70,14 @@ export function RouteProvider({ children }: { children: ReactNode }) {
 
   // Routed from the pins as loaded, so a pin moved in the CMS routes from
   // its new spot without a rebuild. Each destination lands on the road at
-  // its `anchor`, not its icon (iconOffset moves only the icon).
+  // its `anchor`, not its icon (iconOffset moves only the icon), by way of
+  // its `via` points when the CMS sets any.
   const { pins } = useDestinationPins();
   const plan = useMemo(() => {
     const result = planRoutes(
       network,
       origins,
-      pins.map((pin) => ({ id: pin.id, point: pin.anchor })),
+      pins.map((pin) => ({ id: pin.id, point: pin.anchor, via: pin.via })),
       CONFIG.routing.maxSnapDistance,
     );
     for (const problem of result.problems) console.warn(`Pin placement: ${problem}`);

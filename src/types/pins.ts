@@ -58,6 +58,13 @@ type BasePin = {
   artwork?: string;
   /** From the CMS's shared Neighborhoods list; left off when unset. */
   neighborhood?: string;
+  /**
+   * "Route via" points from the CMS, in artwork px and in order: directions
+   * run origin -> via[0] -> ... -> anchor, each leg the shortest path,
+   * instead of the plain shortest route — for when a longer road is the
+   * better drive. Absent → the shortest route. See routing/planner.ts.
+   */
+  via?: Point[];
 };
 
 export type ModelHome = BasePin & {

@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --host",
     "build": "npm run snapshot:content -- --if-available && npm run build:network && tsc -b && vite build",
-    "build:network": "tsx tools/build-network.ts",
+    "build:network": "tsx tools/build-network.ts && npm run build:cms-routing",
+    "build:cms-routing": "esbuild tools/cms-routing.ts --bundle --format=iife --target=es2020 --outfile=cms/theme/assets/routing.js --log-level=warning",
     "build:artwork": "tsx tools/build-artwork.ts && npm run build:cms-map && npm run build:overview && npm run build:pieces",
     "build:cms-map": "tsx tools/build-cms-map.ts",
     "build:overview": "tsx tools/build-overview.ts",

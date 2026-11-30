@@ -32,6 +32,7 @@ const basePin = {
   iconOffset: z.object({ x: z.number(), y: z.number() }).optional(),
   artwork: z.string().optional(),
   neighborhood: z.string().optional(),
+  via: z.array(point).min(1).optional(),
 };
 
 const modelHome: z.ZodType<ModelHome> = z.object({

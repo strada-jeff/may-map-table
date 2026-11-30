@@ -153,15 +153,26 @@ function maytable_neighborhood( WP_Post $post ): string {
 function maytable_trail( string $json ): array {
 	$segments = [];
 	foreach ( (array) json_decode( $json, true ) as $segment ) {
-		$points = [];
-		foreach ( (array) $segment as $point ) {
-			if ( is_array( $point ) && count( $point ) === 2 && is_numeric( $point[0] ?? null ) && is_numeric( $point[1] ?? null ) ) {
-				$points[] = [ (float) $point[0], (float) $point[1] ];
-			}
-		}
+		$points = maytable_clean_points( (array) $segment );
 		if ( count( $points ) >= 2 ) $segments[] = $points;
 	}
 	return $segments;
+}
+
+/** The Route via field's JSON ([[x, y], ...], placed by assets/map-field.js) as clean points. */
+function maytable_points( string $json ): array {
+	return maytable_clean_points( (array) json_decode( $json, true ) );
+}
+
+/** Number pairs only, as floats. */
+function maytable_clean_points( array $points ): array {
+	$clean = [];
+	foreach ( $points as $point ) {
+		if ( is_array( $point ) && count( $point ) === 2 && is_numeric( $point[0] ?? null ) && is_numeric( $point[1] ?? null ) ) {
+			$clean[] = [ (float) $point[0], (float) $point[1] ];
+		}
+	}
+	return $clean;
 }
 
 /** The fields every pin shares (BasePin in pins.ts). */
@@ -187,6 +198,10 @@ function maytable_pin( WP_Post $post ): array {
 
 	$artwork = (string) get_field( 'artwork', $post );
 	if ( $artwork !== '' ) $pin['artwork'] = $artwork;
+
+	// BasePin.via in pins.ts: the Route via points, when any are placed.
+	$via = maytable_points( (string) get_field( 'route_via', $post ) );
+	if ( $via ) $pin['via'] = $via;
 
 	return $pin;
 }

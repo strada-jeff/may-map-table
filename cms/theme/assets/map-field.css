@@ -226,3 +226,66 @@
 .maytable-map.is-trail-mode .maytable-map__trail-point {
   pointer-events: all;
 }
+
+/* ── Route preview and Route via (pins showing directions) ── */
+
+/* The map edits it; the raw JSON stays out of the way. */
+.acf-field[data-key="field_pin_via"] {
+  display: none !important;
+}
+
+.maytable-map__via-tools {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.maytable-map:not(.can-route-via) .maytable-map__via-only,
+.maytable-map:not(.is-via-mode) .maytable-map__via-tools,
+.maytable-map.is-via-mode .maytable-map__pin-tools {
+  display: none;
+}
+
+.maytable-map__route-line,
+.maytable-map__route-auto {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.maytable-map__route-line {
+  stroke: #0a7cbd;
+  stroke-width: 4px;
+  opacity: 0.85;
+}
+
+/* The shortest route, shown for comparison while via points override it. */
+.maytable-map__route-auto {
+  stroke: #0a7cbd;
+  stroke-width: 2px;
+  stroke-dasharray: 6 6;
+  opacity: 0.7;
+}
+
+.maytable-map__via-point circle {
+  fill: #0a7cbd;
+  stroke: #fff;
+  stroke-width: 2px;
+  pointer-events: none;
+}
+
+.maytable-map__via-point text {
+  fill: #fff;
+  font: 600 11px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  text-anchor: middle;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Editable only in Route via; otherwise just shown. */
+.maytable-map.is-via-mode .maytable-map__via-point circle {
+  pointer-events: all;
+  cursor: move;
+}

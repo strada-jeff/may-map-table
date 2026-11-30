@@ -16,6 +16,13 @@
  * the hidden Trail path field. Click adds a point to the current segment,
  * drag a point to move it, Alt-click a point to delete it, click a line to
  * add a point there.
+ *
+ * The directions route is previewed on the map, planned by the app's own
+ * planner (assets/routing.js) from the field values as they stand. "Route
+ * via" places waypoints that steer it — for when a longer road is the
+ * better drive — written as JSON ([[x, y], ...]) into the hidden Route via
+ * field. Each click lands on the nearest road and slots in where it adds
+ * the least detour; drag a point to move it, Alt-click to delete it.
  */
 (function () {
   const config = window.maytableMapField;
@@ -42,6 +49,7 @@
     // Locations only: the "Show on map" choice and the trail it draws.
     const trailInput = document.querySelector('.acf-field[data-key="field_location_trail"] textarea');
     const actionField = document.querySelector('.acf-field[data-key="field_location_map_action"]');
+    const viaInput = document.querySelector('.acf-field[data-key="field_pin_via"] textarea');
     const pieces = new Map((config.artwork ?? []).map((piece) => [piece.id, piece]));
     const piece = () => pieces.get(artworkSelect?.value ?? "") ?? null;
 
@@ -51,6 +59,7 @@
         <span class="maytable-map__mode">
           <label><input type="radio" name="maytable-map-mode" value="anchor" checked> Click places the map position</label>
           <label><input type="radio" name="maytable-map-mode" value="icon"> Click places the icon</label>
+          <label class="maytable-map__via-only"><input type="radio" name="maytable-map-mode" value="via"> Route via</label>
           <label class="maytable-map__trail-only"><input type="radio" name="maytable-map-mode" value="trail"> Draw trail</label>
         </span>
         <span class="maytable-map__pin-tools">
@@ -63,8 +72,13 @@
           <button type="button" class="button" data-action="trail-delete">Delete segment</button>
           <button type="button" class="button" data-action="trail-clear">Clear trail</button>
         </span>
+        <span class="maytable-map__via-tools">
+          <button type="button" class="button" data-action="via-undo">Undo</button>
+          <button type="button" class="button" data-action="via-clear">Clear route via</button>
+        </span>
         <span class="maytable-map__spacer"></span>
         <label><input type="checkbox" data-action="roads" checked> Roads</label>
+        <label class="maytable-map__via-only"><input type="checkbox" data-action="route" checked> Route</label>
         <button type="button" class="button" data-action="zoom-out" aria-label="Zoom out">−</button>
         <button type="button" class="button" data-action="zoom-in" aria-label="Zoom in">+</button>
         <button type="button" class="button" data-action="fit">Fit</button>
@@ -75,12 +89,14 @@
           <svg viewBox="0 0 ${data.width} ${data.height}" width="${data.width}" height="${data.height}">
             <g class="maytable-map__roads"></g>
             <rect class="maytable-map__artwork"></rect>
+            <g class="maytable-map__route"></g>
             <g class="maytable-map__trail"></g>
             <g class="maytable-map__others"></g>
             <line class="maytable-map__snap-line"></line>
             <line class="maytable-map__offset-line"></line>
             <circle class="maytable-map__icon"></circle>
             <circle class="maytable-map__anchor"></circle>
+            <g class="maytable-map__via"></g>
           </svg>
         </div>
       </div>
@@ -98,6 +114,8 @@
     const status = ui.querySelector(".maytable-map__status");
     const artworkOutline = ui.querySelector(".maytable-map__artwork");
     const trailLayer = ui.querySelector(".maytable-map__trail");
+    const routeLayer = ui.querySelector(".maytable-map__route");
+    const viaLayer = ui.querySelector(".maytable-map__via");
 
     // Under the Artwork field: the chosen piece.
     const preview = element("button", "maytable-map__artwork-preview");
@@ -283,9 +301,131 @@
         `Clicks add to segment ${trail.active + 1}. Drag a point to move it, Alt-click to delete it, click a line to add a point.`;
     }
 
+    // ── Route via: waypoints in the Route via field, and the route preview ──
+    const via = { points: [], undo: [] };
+    let showRouteLayer = true; // The toolbar's Route checkbox.
+    if (viaInput) {
+      try {
+        const parsed = JSON.parse(viaInput.value || "[]");
+        if (Array.isArray(parsed)) via.points = parsed.filter((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite));
+      } catch {
+        // Unreadable: start over rather than break the page.
+      }
+    }
+    // Directions only: a location showing its trail isn't routed to.
+    const showsRoute = () => !!viaInput && !!window.maytableRouting && !!data.network && !showsTrail();
+
+    function rememberVia() {
+      via.undo.push(JSON.stringify(via.points));
+      if (via.undo.length > UNDO_LIMIT) via.undo.shift();
+    }
+    function saveVia() {
+      viaInput.value = via.points.length ? JSON.stringify(via.points.map(([x, y]) => [round(x), round(y)])) : "";
+      viaInput.dispatchEvent(new Event("change", { bubbles: true }));
+      render();
+    }
+
+    /**
+     * Where a new via point goes in the order: between the two stops
+     * (origin, via points, map position) it adds the least detour to.
+     */
+    function viaInsertIndex(point) {
+      const a = anchor();
+      const origin = plan()?.route?.originId;
+      const start = data.origins.find((o) => o.id === origin)?.point;
+      const stops = [start, ...via.points, a];
+      let best = { cost: Infinity, index: via.points.length };
+      for (let i = 0; i + 1 < stops.length; i++) {
+        const from = stops[i];
+        const to = stops[i + 1];
+        if (!from || !to) continue;
+        const cost = dist(from, point) + dist(point, to) - dist(from, to);
+        if (cost < best.cost) best = { cost, index: i };
+      }
+      return best.index;
+    }
+
+    // Planned only when the inputs change, not on every pan and zoom.
+    let planned = { key: null, value: null };
+    function plan() {
+      const a = anchor();
+      if (!a || !showsRoute()) return null;
+      const key = JSON.stringify([a, via.points]);
+      if (planned.key !== key) {
+        const id = config.pinId || "this pin";
+        const result = window.maytableRouting.planRoutes(
+          data.network,
+          data.origins,
+          [{ id, point: a, via: via.points }],
+          data.maxSnapDistance,
+        );
+        // The map position's own road distance is reported by render(); keep
+        // the route-via and reachability problems.
+        const problems = result.problems.filter((p) => /route-via|unreachable/.test(p));
+        planned = { key, value: { route: result.routes.get(id) ?? null, problems } };
+      }
+      return planned.value;
+    }
+
+    function renderRoute() {
+      routeLayer.replaceChildren();
+      viaLayer.replaceChildren();
+      ui.classList.toggle("can-route-via", showsRoute());
+      if (!showsRoute() || !showRouteLayer) return;
+      const result = plan();
+      const px = 1 / view.scale;
+      if (result?.route) {
+        const { route } = result;
+        if (route.autoCoordinates) {
+          const auto = svg("polyline");
+          auto.setAttribute("class", "maytable-map__route-auto");
+          auto.setAttribute("points", route.autoCoordinates.map((p) => p.join(",")).join(" "));
+          routeLayer.append(auto);
+        }
+        const drawn = svg("polyline");
+        drawn.setAttribute("class", "maytable-map__route-line");
+        drawn.setAttribute("points", route.coordinates.map((p) => p.join(",")).join(" "));
+        routeLayer.append(drawn);
+      }
+      via.points.forEach((point, i) => {
+        const group = svg("g");
+        group.setAttribute("class", "maytable-map__via-point");
+        group.setAttribute("transform", `translate(${point[0]} ${point[1]}) scale(${px})`);
+        const circle = svg("circle");
+        circle.setAttribute("r", 10);
+        circle.dataset.via = i;
+        const label = svg("text");
+        label.textContent = i + 1;
+        label.setAttribute("dy", "0.35em");
+        group.append(circle, label);
+        viaLayer.append(group);
+      });
+    }
+
+    function routeStatus() {
+      const result = plan();
+      if (!result) return;
+      const { route, problems } = result;
+      const parts = [];
+      if (!route) parts.push("No route reaches the map position.");
+      else if (route.viaCount) {
+        const longer = route.autoDistance ? Math.round((route.distance / route.autoDistance - 1) * 100) : 0;
+        parts.push(
+          `Route via ${route.viaCount} point${route.viaCount === 1 ? "" : "s"}: ${Math.round(route.distance)} long, ` +
+            `${longer}% longer than the shortest route (dashed).`,
+        );
+      } else parts.push(`Shortest route: ${Math.round(route.distance)} long.`);
+      parts.push(...problems.map((p) => p.replace(/^"[^"]*" /, "")));
+      if (mode() === "via") parts.push("Click a road to add a point, drag one to move it, Alt-click to delete it.");
+      const bad = problems.length > 0 || !route;
+      status.className = `maytable-map__status ${bad ? "is-far" : "is-ok"}`;
+      status.textContent = parts.join(" ");
+    }
+
     // ── Drawing ──
     function render() {
       renderTrail();
+      renderRoute();
       // Markers keep a constant on-screen size whatever the zoom.
       const px = 1 / view.scale;
       anchorMarker.setAttribute("r", 9 * px);
@@ -317,6 +457,7 @@
         : `${near.distance.toFixed(1)} from the nearest road — over the ${data.maxSnapDistance} limit. ` +
           `Move the pin onto the road at the entrance, or use Snap to road.`;
       if (mode() === "trail") trailStatus();
+      if (mode() === "via" && ok) routeStatus();
     }
 
     function nearestRoadPoint(p) {
@@ -346,10 +487,12 @@
       const drawing = mode() === "trail" && showsTrail();
       if (drawing && e.target.dataset?.pt !== undefined) target = "trail-point";
       else if (drawing && e.target.dataset?.seg !== undefined) target = "trail-line";
+      if (mode() === "via" && e.target.dataset?.via !== undefined) target = "via-point";
       press = {
         target,
         seg: Number(e.target.dataset?.seg),
         pt: Number(e.target.dataset?.pt),
+        via: Number(e.target.dataset?.via),
         alt: e.altKey,
         startX: e.clientX,
         startY: e.clientY,
@@ -367,10 +510,14 @@
         remember();
         trail.active = press.seg;
       }
+      if (!press.moved && press.target === "via-point") rememberVia();
       press.moved = true;
       if (press.target === "trail-point") {
         trail.segments[press.seg][press.pt] = toMap(e);
         saveTrail();
+      } else if (press.target === "via-point") {
+        via.points[press.via] = nearestRoadPoint(toMap(e)).point;
+        saveVia();
       } else if (press.target === "anchor") setAnchor(toMap(e));
       else if (press.target === "icon") setIcon(toMap(e));
       else {
@@ -381,11 +528,24 @@
     viewport.addEventListener("pointerup", (e) => {
       if (press && !press.moved) {
         if (mode() === "trail" && press.target !== "anchor" && press.target !== "icon") trailClick(press, toMap(e));
-        else if (mode() !== "trail") (mode() === "icon" ? setIcon : setAnchor)(toMap(e));
+        else if (mode() === "via" && press.target !== "anchor" && press.target !== "icon") viaClick(press, toMap(e));
+        else if (mode() === "anchor" || mode() === "icon") (mode() === "icon" ? setIcon : setAnchor)(toMap(e));
       }
       press = null;
       viewport.classList.remove("is-panning");
     });
+    function viaClick(p, point) {
+      if (!showsRoute()) return;
+      rememberVia();
+      if (p.target === "via-point") {
+        if (!p.alt) return via.undo.pop(); // Plain click on a point: nothing to do.
+        via.points.splice(p.via, 1);
+      } else {
+        const onRoad = nearestRoadPoint(point).point;
+        via.points.splice(viaInsertIndex(onRoad), 0, onRoad);
+      }
+      saveVia();
+    }
     function trailClick(p, point) {
       if (!showsTrail()) return;
       if (p.target === "trail-point" && p.alt) {
@@ -457,6 +617,15 @@
         trail.active = 0;
         saveTrail();
       }
+      if (action === "via-undo" && via.undo.length) {
+        via.points = JSON.parse(via.undo.pop());
+        saveVia();
+      }
+      if (action === "via-clear" && via.points.length && window.confirm("Clear the route-via points?")) {
+        rememberVia();
+        via.points = [];
+        saveVia();
+      }
       if (action === "clear-offset") {
         write(inputs.offsetX, "");
         write(inputs.offsetY, "");
@@ -466,16 +635,24 @@
     ui.querySelector('[data-action="roads"]').addEventListener("change", (e) => {
       roads.style.display = e.target.checked ? "" : "none";
     });
+    ui.querySelector('[data-action="route"]').addEventListener("change", (e) => {
+      showRouteLayer = e.target.checked;
+      render();
+    });
     for (const el of Object.values(inputs)) el.addEventListener("input", render);
 
-    // Draw trail is offered only while "Show on map" is Trail path.
+    // Draw trail is offered only while "Show on map" is Trail path, and
+    // Route via only while it's Directions.
     function syncTrailMode() {
       ui.classList.toggle("can-draw-trail", showsTrail());
+      ui.classList.toggle("can-route-via", showsRoute());
       if (!showsTrail() && mode() === "trail") ui.querySelector('input[value="anchor"]').checked = true;
+      if (!showsRoute() && mode() === "via") ui.querySelector('input[value="anchor"]').checked = true;
       syncMode();
     }
     function syncMode() {
       ui.classList.toggle("is-trail-mode", mode() === "trail");
+      ui.classList.toggle("is-via-mode", mode() === "via");
       render();
     }
     actionField?.addEventListener("change", syncTrailMode);
@@ -491,6 +668,10 @@
       else setView(started ? view.scale : fitScale(), view.x, view.y);
       started = true;
     }).observe(viewport);
+  }
+
+  function dist(p, q) {
+    return Math.hypot(q[0] - p[0], q[1] - p[1]);
   }
 
   function projectOnSegment(p, a, b) {

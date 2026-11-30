@@ -1,8 +1,9 @@
 <?php
 /**
  * Puts a clickable map on the Pin group's "Map position" field: click to
- * place the pin, see its distance to the nearest road, snap it on. The
- * X / Y inputs stay the stored values; the map just fills them in.
+ * place the pin, see its distance to the nearest road, snap it on, preview
+ * the directions route and steer it with Route via points. The X / Y
+ * inputs stay the stored values; the map just fills them in.
  *
  * assets/map.webp and assets/map-data.json come from the app's builds
  * (npm run build:cms-map, npm run build:network), so the admin places pins
@@ -37,7 +38,9 @@ add_action( 'acf/input/admin_enqueue_scripts', function () {
 	$asset = fn ( $file ) => get_stylesheet_directory_uri() . "/assets/$file?ver=" . filemtime( get_stylesheet_directory() . "/assets/$file" );
 
 	wp_enqueue_style( 'maytable-map-field', $asset( 'map-field.css' ), [], null );
-	wp_enqueue_script( 'maytable-map-field', $asset( 'map-field.js' ), [ 'acf-input' ], null, true );
+	// The app's route planner (npm run build:cms-routing), for the route preview.
+	wp_enqueue_script( 'maytable-routing', $asset( 'routing.js' ), [], null, true );
+	wp_enqueue_script( 'maytable-map-field', $asset( 'map-field.js' ), [ 'acf-input', 'maytable-routing' ], null, true );
 	wp_localize_script( 'maytable-map-field', 'maytableMapField', [
 		'mapImage'   => $asset( 'map.webp' ),
 		'mapData'    => $asset( 'map-data.json' ),

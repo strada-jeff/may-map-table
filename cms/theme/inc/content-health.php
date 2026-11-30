@@ -21,6 +21,7 @@ function maytable_issue_types(): array {
 		'bad-directions' => [ 'problem', "Directions link isn't a web address" ],
 		'far'            => [ 'problem', 'Too far from a road' ],
 		'unreachable'    => [ 'problem', 'On a road the routes never reach' ],
+		'far-via'        => [ 'problem', 'A Route via point is too far from a road (route-via ignored)' ],
 		'no-builder'     => [ 'problem', 'No builder' ],
 		'no-category'    => [ 'problem', 'No category' ],
 		'missing-text'   => [ 'problem', 'Missing kiosk text' ],
@@ -97,6 +98,14 @@ function maytable_content_issues( int $include_post_id = 0 ): array {
 			$near = maytable_nearest_road( $pin['anchor'], $map['roads'] );
 			if ( $near['distance'] > $map['maxSnapDistance'] ) $flag( 'far', (string) round( $near['distance'] ) );
 			if ( in_array( $near['road'], $map['unreachableRoads'], true ) ) $flag( 'unreachable' );
+			// Mirrors planRoutes: one stray via point drops them all.
+			foreach ( $pin['via'] ?? [] as $i => $point ) {
+				$near = maytable_nearest_road( $point, $map['roads'] );
+				if ( $near['distance'] > $map['maxSnapDistance'] ) {
+					$flag( 'far-via', sprintf( 'point %d, %d', $i + 1, round( $near['distance'] ) ) );
+					break;
+				}
+			}
 		}
 
 		if ( ! $pin['images'] ) $flag( 'no-photos' );

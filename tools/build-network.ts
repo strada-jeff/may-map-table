@@ -126,9 +126,11 @@ function main(): void {
   write("network.json", network);
   write("origins.json", origins);
 
-  // The admin only draws roads and measures distance to them, so it gets
-  // the bare geometry (to 0.01u) rather than the whole graph — plus which
-  // roads no origin connects to, since a pin on one of those gets no route.
+  // The admin draws roads and measures distance to them from the bare
+  // geometry (to 0.01u), plus which roads no origin connects to, since a pin
+  // on one of those gets no route. Its route preview runs the app's own
+  // planner (assets/routing.js, build:cms-routing) on the whole graph, so
+  // that goes too, origins bound in as the app gets them.
   const round = (p: Point): Point => [Math.round(p[0] * 100) / 100, Math.round(p[1] * 100) / 100];
   const routedNodes = new Set(
     finalComponents.filter((component) => origins.some((o) => component.includes(o.node))).flat(),
@@ -142,7 +144,8 @@ function main(): void {
       maxSnapDistance: CONFIG.routing.maxSnapDistance,
       roads: network.edges.map((edge) => edge.geom.map(round)),
       unreachableRoads: network.edges.flatMap((edge, i) => (routedNodes.has(edge.a) ? [] : [i])),
-      origins: origins.map(({ id, point }) => ({ id, point })),
+      origins,
+      network,
     })}\n`,
   );
   console.log(`  wrote ${CMS_MAP_DATA.slice(root.length + 1)}`);

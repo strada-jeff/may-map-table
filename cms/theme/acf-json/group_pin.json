@@ -84,6 +84,16 @@
             "placeholder": "None"
         },
         {
+            "key": "field_pin_via",
+            "label": "Route via",
+            "name": "route_via",
+            "type": "textarea",
+            "instructions": "Placed on the Map position map (choose Route via there; hidden here). JSON points in map units: directions pass through each in order.",
+            "required": 0,
+            "rows": 2,
+            "new_lines": ""
+        },
+        {
             "key": "field_pin_tab_visit",
             "label": "Visit",
             "name": "",
@@ -151,5 +161,5 @@
     "hide_on_screen": "",
     "active": true,
     "description": "",
-    "modified": 1793291250
+    "modified": 1796044939
 }
