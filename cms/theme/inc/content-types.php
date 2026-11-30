@@ -4,7 +4,8 @@
  * are the app's ids, so links to a pin (and its route) survive renaming it.
  *
  * Classic edit screens (show_in_rest false) keep each entry to its title and
- * ACF fields; menu order sets the order in the app's drawer.
+ * ACF fields; menu order sets the order of locations in the app's drawer
+ * (model homes sort by neighborhood, then name).
  */
 
 defined( 'ABSPATH' ) || exit; // Only ever loaded by WordPress.
@@ -20,10 +21,13 @@ add_action( 'init', function () {
 		'supports'     => [ 'title', 'page-attributes' ],
 	];
 
-	register_post_type( 'model_home', $shared + [
+	// No Order box: the drawer sorts model homes by neighborhood, then name
+	// (maytable_sort_model_homes() in rest.php).
+	register_post_type( 'model_home', [
 		'labels'    => maytable_labels( 'Model Home', 'Model Homes' ),
 		'menu_icon' => 'dashicons-admin-home',
-	] );
+		'supports'  => [ 'title' ],
+	] + $shared );
 
 	register_post_type( 'location', $shared + [
 		'labels'    => maytable_labels( 'Location', 'Locations' ),

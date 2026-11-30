@@ -32,7 +32,7 @@ function maytable_content(): array {
 	$content = [
 		'categories' => maytable_categories(),
 		'builders'   => array_map( 'maytable_builder', $builders ),
-		'modelHomes' => array_map( 'maytable_model_home', $model_homes ),
+		'modelHomes' => maytable_sort_model_homes( array_map( 'maytable_model_home', $model_homes ) ),
 		'locations'  => array_map( 'maytable_location', $locations ),
 		'copy'       => [
 			'help'   => [
@@ -49,6 +49,21 @@ function maytable_content(): array {
 	// A hash of everything else, so any edit (a category or the kiosk copy
 	// too, not just posts) tells the app to reload.
 	return [ 'version' => md5( wp_json_encode( $content ) ) ] + $content;
+}
+
+/**
+ * Model homes in drawer order: by neighborhood, then name, both A–Z (so they
+ * have no Order field). Homes without a neighborhood go last.
+ */
+function maytable_sort_model_homes( array $homes ): array {
+	usort( $homes, function ( array $a, array $b ): int {
+		$a_has = isset( $a['neighborhood'] );
+		$b_has = isset( $b['neighborhood'] );
+		if ( $a_has !== $b_has ) return $a_has ? -1 : 1;
+		return strnatcasecmp( $a['neighborhood'] ?? '', $b['neighborhood'] ?? '' )
+			?: strnatcasecmp( $a['name'], $b['name'] );
+	} );
+	return $homes;
 }
 
 /** @return WP_Post[] */
