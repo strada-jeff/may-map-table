@@ -25,14 +25,15 @@ add_action( 'rest_api_init', function () {
 } );
 
 function maytable_content(): array {
-	$builders    = maytable_posts( 'builder' );
-	$model_homes = maytable_posts( 'model_home' );
-	$locations   = maytable_posts( 'location' );
+	$builders     = maytable_posts( 'builder' );
+	$model_homes  = maytable_posts( 'model_home' );
+	$locations    = maytable_posts( 'location' );
+	$builders_out = array_map( 'maytable_builder', $builders );
 
 	$content = [
 		'categories' => maytable_categories(),
-		'builders'   => array_map( 'maytable_builder', $builders ),
-		'modelHomes' => maytable_sort_model_homes( array_map( 'maytable_model_home', $model_homes ) ),
+		'builders'   => $builders_out,
+		'modelHomes' => maytable_sort_model_homes( array_map( 'maytable_model_home', $model_homes ), $builders_out ),
 		'locations'  => array_map( 'maytable_location', $locations ),
 		'copy'       => [
 			'help'   => [
@@ -52,16 +53,24 @@ function maytable_content(): array {
 }
 
 /**
- * Model homes in drawer order: by neighborhood, then name, both A–Z (so they
- * have no Order field). Homes without a neighborhood go last.
+ * Model homes in drawer order: by neighborhood, then builder name, then home
+ * name, all A–Z (so they have no Order field). Homes without a neighborhood
+ * go last, and homes without a builder go last within their neighborhood.
+ *
+ * @param array $builders maytable_builder() rows, for the builders' names.
  */
-function maytable_sort_model_homes( array $homes ): array {
-	usort( $homes, function ( array $a, array $b ): int {
+function maytable_sort_model_homes( array $homes, array $builders ): array {
+	$builder_names = array_column( $builders, 'name', 'id' );
+	usort( $homes, function ( array $a, array $b ) use ( $builder_names ): int {
 		$a_has = isset( $a['neighborhood'] );
 		$b_has = isset( $b['neighborhood'] );
 		if ( $a_has !== $b_has ) return $a_has ? -1 : 1;
-		return strnatcasecmp( $a['neighborhood'] ?? '', $b['neighborhood'] ?? '' )
-			?: strnatcasecmp( $a['name'], $b['name'] );
+		$by_neighborhood = strnatcasecmp( $a['neighborhood'] ?? '', $b['neighborhood'] ?? '' );
+		if ( $by_neighborhood ) return $by_neighborhood;
+		$a_builder = $builder_names[ $a['builderId'] ] ?? '';
+		$b_builder = $builder_names[ $b['builderId'] ] ?? '';
+		if ( ( $a_builder === '' ) !== ( $b_builder === '' ) ) return $a_builder === '' ? 1 : -1;
+		return strnatcasecmp( $a_builder, $b_builder ) ?: strnatcasecmp( $a['name'], $b['name'] );
 	} );
 	return $homes;
 }

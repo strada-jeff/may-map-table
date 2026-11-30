@@ -5,7 +5,7 @@
  *
  * Classic edit screens (show_in_rest false) keep each entry to its title and
  * ACF fields; menu order sets the order of locations in the app's drawer
- * (model homes sort by neighborhood, then name).
+ * (model homes sort by neighborhood, builder, then name).
  */
 
 defined( 'ABSPATH' ) || exit; // Only ever loaded by WordPress.
@@ -21,7 +21,7 @@ add_action( 'init', function () {
 		'supports'     => [ 'title', 'page-attributes' ],
 	];
 
-	// No Order box: the drawer sorts model homes by neighborhood, then name
+	// No Order box: the drawer sorts model homes by neighborhood, builder, then name
 	// (maytable_sort_model_homes() in rest.php).
 	register_post_type( 'model_home', [
 		'labels'    => maytable_labels( 'Model Home', 'Model Homes' ),
