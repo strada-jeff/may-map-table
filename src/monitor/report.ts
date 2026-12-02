@@ -12,7 +12,14 @@
  * flag. Reloads keep the URL, so the idle content check keeps it too. The
  * endpoint defaults to the content endpoint's sibling, so VITE_MONITOR_URL
  * is only needed if that changes.
+ *
+ * Every request also carries this page load's diagnostics (see `diagnostics`
+ * below) for the CMS's admin-only Tools → Table Diagnostics log: whether a
+ * touchscreen was there when the page opened, when the first tap came,
+ * errors, memory. Nothing of it shows on the table or the staff monitor.
  */
+
+import { getContentSource } from "../data/api";
 
 export type MonitorEventType =
   | "session_start"
@@ -40,6 +47,10 @@ const IS_KIOSK = new URLSearchParams(window.location.search).has("kiosk");
 export const monitorEnabled = Boolean(KEY && ENDPOINT && IS_KIOSK);
 
 const FLUSH_DELAY_MS = 500; // gathers a tap's burst of state changes into one request
+// Diagnostics with no event to ride along with wait at least this long
+// between sends, so a page throwing an error every frame (or a touchscreen
+// flapping) can't run into the CMS's rate limit and silence the monitor.
+const DIAGNOSTICS_MIN_GAP_MS = 10_000;
 const RETRY_DELAY_MS = 15_000;
 const REQUEST_TIMEOUT_MS = 10_000;
 const MAX_QUEUE = 50; // the server keeps no more than this per session anyway
@@ -50,17 +61,144 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 let inFlight = false;
 let sessionActive = false;
 let lastTouchAt = 0;
+let lastSentAt = 0;
+
+/* ---------------------------------------------------------- diagnostics */
+
+const MAX_ERRORS = 5; // the newest few; the count covers the rest
+const MAX_ERROR_LENGTH = 200;
+const TOUCH_POLL_MS = 2000;
+const MAX_TOUCH_CHANGES = 10;
+
+/** Identifies this page load, so the CMS keeps one diagnostics row per load. */
+const BOOT_ID = Math.random().toString(36).slice(2, 12).padEnd(10, "0");
+const loadedAt = Date.now() - performance.now();
+// As things stood when the page opened: use-gesture reads these once at
+// load too (see useMapGestures), so a touchscreen Windows hadn't found yet
+// is missing from them for the life of the page.
+const touchAtLoad = navigator.maxTouchPoints;
+const touchEventsAtLoad = "ontouchstart" in window;
+const onlineAtLoad = navigator.onLine;
+
+// Then watched while the page is open, so a touchscreen Windows finds late
+// (or loses) is logged with the time. Polled, not read at send time: a send
+// as the page closes can see 0 (Chrome's touch emulation already resets).
+let touchPoints = touchAtLoad;
+const touchChanges: { points: number; at: number }[] = [];
+
+const taps = { touch: 0, mouse: 0, pen: 0 };
+let firstTap: { at: number; type: string } | null = null;
+let errorCount = 0;
+const errors: { message: string; at: number }[] = [];
+let heapPeakMb = 0;
+let closing = false;
+// Sent with the next request even if no event is queued: true at load, so
+// the row appears without waiting for the first heartbeat, then on a first
+// tap or an error.
+let diagnosticsDirty = true;
 
 if (monitorEnabled) {
-  // Pans and zooms aren't worth listing, but "last touched 10s ago" tells
-  // staff whether someone is still at the table or walked off.
-  window.addEventListener("pointerdown", () => (lastTouchAt = Date.now()), { capture: true, passive: true });
+  window.addEventListener(
+    "pointerdown",
+    (event) => {
+      // Pans and zooms aren't worth listing, but "last touched 10s ago" tells
+      // staff whether someone is still at the table or walked off.
+      lastTouchAt = Date.now();
+      const type = event.pointerType;
+      if (type === "touch" || type === "mouse" || type === "pen") taps[type]++;
+      if (!firstTap) {
+        firstTap = { at: lastTouchAt, type: type || "unknown" };
+        markDiagnostics();
+      }
+    },
+    { capture: true, passive: true },
+  );
+  setInterval(() => {
+    const points = navigator.maxTouchPoints;
+    if (points === touchPoints) return;
+    touchPoints = points;
+    touchChanges.push({ points, at: Date.now() });
+    if (touchChanges.length > MAX_TOUCH_CHANGES) touchChanges.shift();
+    markDiagnostics();
+  }, TOUCH_POLL_MS);
+  window.addEventListener("error", (event) => recordError(event.message || String(event.error)));
+  window.addEventListener("unhandledrejection", (event) => {
+    const reason: unknown = event.reason;
+    recordError(`Unhandled rejection: ${reason instanceof Error ? reason.message : String(reason)}`);
+  });
   // Kiosk browser closed or reloaded mid-visit: end the session now rather
   // than leaving the monitor green until it notices the heartbeat stopped.
   window.addEventListener("pagehide", () => {
+    closing = true;
+    diagnosticsDirty = true;
     endSession();
     flushNow();
   });
+}
+
+function recordError(message: string): void {
+  errorCount++;
+  errors.push({ message: message.slice(0, MAX_ERROR_LENGTH), at: Date.now() });
+  if (errors.length > MAX_ERRORS) errors.shift();
+  markDiagnostics();
+}
+
+function markDiagnostics(): void {
+  diagnosticsDirty = true;
+  schedule(FLUSH_DELAY_MS);
+}
+
+/** Megabytes of JS heap in use; Chromium only, null elsewhere. */
+function heapMb(): number | null {
+  const memory = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory;
+  if (!memory) return null;
+  const mb = Math.round(memory.usedJSHeapSize / 1048576);
+  heapPeakMb = Math.max(heapPeakMb, mb);
+  return mb;
+}
+
+function browserVersion(): string {
+  const ua = navigator.userAgent;
+  const match = ua.match(/Edg\/([\d.]+)/) ?? ua.match(/Chrome\/([\d.]+)/);
+  if (!match) return ua.slice(0, 80);
+  return `${match[0].startsWith("Edg") ? "Edge" : "Chrome"} ${match[1]}`;
+}
+
+function navigationType(): string {
+  const entry = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+  return entry?.type ?? "unknown";
+}
+
+/**
+ * This page load as it stands, times as "ms ago" like the events. The CMS
+ * keeps the newest copy per BOOT_ID, so every field is the whole picture,
+ * not a change since the last send.
+ */
+function diagnostics(now: number) {
+  const heap = heapMb();
+  return {
+    boot: BOOT_ID,
+    loadedAgo: now - loadedAt,
+    nav: navigationType(),
+    build: String(import.meta.env.VITE_APP_BUILD ?? ""),
+    browser: browserVersion(),
+    screen: `${screen.width}x${screen.height}@${window.devicePixelRatio}`,
+    viewport: `${window.innerWidth}x${window.innerHeight}`,
+    touchAtLoad,
+    touchNow: touchPoints,
+    touchChanges: touchChanges.map((change) => ({ points: change.points, ago: now - change.at })),
+    touchEvents: touchEventsAtLoad,
+    onlineAtLoad,
+    content: getContentSource(),
+    taps,
+    firstTapAgo: firstTap ? now - firstTap.at : null,
+    firstTapType: firstTap?.type ?? null,
+    heapMb: heap,
+    heapPeakMb: heap === null ? null : heapPeakMb,
+    errorCount,
+    errors: errors.map((error) => ({ message: error.message, ago: now - error.at })),
+    closing,
+  };
 }
 
 export function report(type: MonitorEventType, label?: string): void {
@@ -98,9 +236,15 @@ function flushNow(): void {
 
 async function flush(): Promise<void> {
   timer = undefined;
-  if (inFlight || queue.length === 0 || !KEY || !ENDPOINT) return;
+  if (inFlight || (queue.length === 0 && !diagnosticsDirty) || !KEY || !ENDPOINT) return;
+  // Not as the page closes, though: there's no later to wait for.
+  if (queue.length === 0 && !closing) {
+    const wait = lastSentAt + DIAGNOSTICS_MIN_GAP_MS - Date.now();
+    if (wait > 0) return schedule(wait);
+  }
 
   const batch = queue.splice(0, MAX_BATCH);
+  diagnosticsDirty = false;
   const now = Date.now();
   // Times go as "ms ago" rather than timestamps, so the kiosk's clock
   // doesn't have to agree with the server's.
@@ -108,9 +252,11 @@ async function flush(): Promise<void> {
     key: KEY,
     touchAgo: lastTouchAt ? now - lastTouchAt : null,
     events: batch.map((event) => ({ type: event.type, label: event.label, ago: now - event.at })),
+    diag: diagnostics(now),
   });
 
   inFlight = true;
+  lastSentAt = now;
   try {
     // text/plain keeps this a "simple" cross-origin request: no preflight,
     // which keepalive requests (sent as the page unloads) can't make.
@@ -126,10 +272,12 @@ async function flush(): Promise<void> {
     if (!response.ok) console.warn(`Monitor: CMS refused activity (${response.status}).`);
   } catch {
     queue = [...batch, ...queue].slice(-MAX_QUEUE);
+    diagnosticsDirty = true;
     inFlight = false;
     schedule(RETRY_DELAY_MS);
     return;
   }
   inFlight = false;
-  if (queue.length > 0) schedule(FLUSH_DELAY_MS);
+  // Anything that arrived mid-request (a flush then found inFlight and quit).
+  if (queue.length > 0 || diagnosticsDirty) schedule(FLUSH_DELAY_MS);
 }

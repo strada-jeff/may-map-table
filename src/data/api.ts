@@ -14,6 +14,11 @@ const CONTENT_URL: string | undefined = import.meta.env.VITE_CONTENT_URL || unde
 const FETCH_TIMEOUT_MS = 10_000;
 const CACHE_KEY = "may-map-table:content";
 
+/** Where this page's content came from, for the CMS's Table Diagnostics; null until it loads. */
+export type ContentSource = "cms" | "cache" | "snapshot";
+let contentSource: ContentSource | null = null;
+export const getContentSource = (): ContentSource | null => contentSource;
+
 /**
  * Where content comes from, best first: the CMS, the last copy the CMS sent
  * (so a network drop on a reboot doesn't lose recent edits), then the
@@ -26,12 +31,15 @@ async function loadContent(): Promise<Content> {
     try {
       const content = await fetchContent(CONTENT_URL);
       saveCache(content);
+      contentSource = "cms";
       return content;
     } catch (error) {
       console.error("Content: CMS unavailable, using the last good copy.", error);
     }
   }
-  return readCache() ?? contentSchema.parse(snapshotData);
+  const cached = readCache();
+  contentSource = cached ? "cache" : "snapshot";
+  return cached ?? contentSchema.parse(snapshotData);
 }
 
 async function fetchContent(url: string): Promise<Content> {
