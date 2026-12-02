@@ -261,37 +261,43 @@ function maytable_diag_record( array $diag, float $now, string $ip ): void {
 		if ( ! is_array( $change ) || ! is_numeric( $change['points'] ?? null ) ) continue;
 		$touch_changes[] = [ 'points' => $int( $change['points'], 1000 ), 'at' => $when( $change['ago'] ?? null, 7 * DAY_IN_SECONDS ) ];
 	}
+	$network_changes = [];
+	foreach ( array_slice( is_array( $diag['networkChanges'] ?? null ) ? $diag['networkChanges'] : [], -20 ) as $change ) {
+		if ( ! is_array( $change ) || ! in_array( $change['kind'] ?? null, [ 'offline', 'online', 'unreachable', 'reachable' ], true ) ) continue;
+		$network_changes[] = [ 'kind' => $change['kind'], 'at' => $when( $change['ago'] ?? null, 7 * DAY_IN_SECONDS ) ];
+	}
 	$content = $diag['content'] ?? null;
 
 	$loads[ $id ] = [
 		// First word wins for the times that can't change, so request
 		// latency doesn't nudge them about on every report.
-		'loadedAt'     => $old['loadedAt'] ?? $loaded_at,
-		'firstHeard'   => $old['firstHeard'] ?? $now,
-		'lastHeard'    => $now,
-		'closedAt'     => ( $diag['closing'] ?? false ) === true ? $now : ( $old['closedAt'] ?? null ),
-		'nav'          => $str( $diag['nav'] ?? null, 20 ),
-		'build'        => $str( $diag['build'] ?? null, 40 ),
-		'browser'      => $str( $diag['browser'] ?? null, 80 ),
-		'screen'       => $str( $diag['screen'] ?? null, 30 ),
-		'viewport'     => $str( $diag['viewport'] ?? null, 30 ),
-		'touchAtLoad'  => $int( $diag['touchAtLoad'] ?? null, 1000 ),
-		'touchNow'     => $int( $diag['touchNow'] ?? null, 1000 ),
-		'touchChanges' => $touch_changes,
-		'touchEvents'  => $bool( $diag['touchEvents'] ?? null ),
-		'onlineAtLoad' => $bool( $diag['onlineAtLoad'] ?? null ),
-		'content'      => in_array( $content, [ 'cms', 'cache', 'snapshot' ], true ) ? $content : null,
-		'taps'         => [
+		'loadedAt'       => $old['loadedAt'] ?? $loaded_at,
+		'firstHeard'     => $old['firstHeard'] ?? $now,
+		'lastHeard'      => $now,
+		'closedAt'       => ( $diag['closing'] ?? false ) === true ? $now : ( $old['closedAt'] ?? null ),
+		'nav'            => $str( $diag['nav'] ?? null, 20 ),
+		'build'          => $str( $diag['build'] ?? null, 40 ),
+		'browser'        => $str( $diag['browser'] ?? null, 80 ),
+		'screen'         => $str( $diag['screen'] ?? null, 30 ),
+		'viewport'       => $str( $diag['viewport'] ?? null, 30 ),
+		'touchAtLoad'    => $int( $diag['touchAtLoad'] ?? null, 1000 ),
+		'touchNow'       => $int( $diag['touchNow'] ?? null, 1000 ),
+		'touchChanges'   => $touch_changes,
+		'touchEvents'    => $bool( $diag['touchEvents'] ?? null ),
+		'onlineAtLoad'   => $bool( $diag['onlineAtLoad'] ?? null ),
+		'networkChanges' => $network_changes,
+		'content'        => in_array( $content, [ 'cms', 'cache', 'snapshot' ], true ) ? $content : null,
+		'taps'           => [
 			'touch' => $int( $taps['touch'] ?? null, PHP_INT_MAX ) ?? 0,
 			'mouse' => $int( $taps['mouse'] ?? null, PHP_INT_MAX ) ?? 0,
 			'pen'   => $int( $taps['pen'] ?? null, PHP_INT_MAX ) ?? 0,
 		],
-		'firstTapAt'   => $old['firstTapAt'] ?? $when( $diag['firstTapAgo'] ?? null, 7 * DAY_IN_SECONDS ),
-		'firstTapType' => $str( $diag['firstTapType'] ?? null, 20 ),
-		'heapMb'       => $int( $diag['heapMb'] ?? null, 100000 ),
-		'heapPeakMb'   => $int( $diag['heapPeakMb'] ?? null, 100000 ),
-		'errorCount'   => $int( $diag['errorCount'] ?? null, PHP_INT_MAX ) ?? 0,
-		'errors'       => $errors,
+		'firstTapAt'     => $old['firstTapAt'] ?? $when( $diag['firstTapAgo'] ?? null, 7 * DAY_IN_SECONDS ),
+		'firstTapType'   => $str( $diag['firstTapType'] ?? null, 20 ),
+		'heapMb'         => $int( $diag['heapMb'] ?? null, 100000 ),
+		'heapPeakMb'     => $int( $diag['heapPeakMb'] ?? null, 100000 ),
+		'errorCount'     => $int( $diag['errorCount'] ?? null, PHP_INT_MAX ) ?? 0,
+		'errors'         => $errors,
 	];
 
 	// Oldest first, and no more than the day's cap.
@@ -389,6 +395,7 @@ function maytable_diag_day_markup( array $loads, float $now, bool $open ): void 
 	$flags    = [
 		'not detected at open' => count( array_filter( $loads, fn ( $load ) => $load['touchAtLoad'] === 0 ) ),
 		'touchscreen lost'     => count( array_filter( $loads, fn ( $load ) => in_array( 0, array_column( $load['touchChanges'] ?? [], 'points' ), true ) ) ),
+		'lost connection'      => count( array_filter( $loads, fn ( $load ) => (bool) array_intersect( [ 'offline', 'unreachable' ], array_column( $load['networkChanges'] ?? [], 'kind' ) ) ) ),
 		'went quiet'           => count( array_filter( $loads, $silent ) ),
 		'with errors'          => count( array_filter( $loads, fn ( $load ) => $load['errorCount'] > 0 ) ),
 	];
@@ -453,6 +460,13 @@ function maytable_diag_day_markup( array $loads, float $now, bool $open ): void 
 							<?php echo esc_html( match ( $load['content'] ) { 'cms' => 'Content from CMS', 'cache' => 'Content: last saved copy', 'snapshot' => 'Content: built-in copy', default => 'Content not loaded' } ); ?>
 							· first report <?php echo esc_html( maytable_diag_after( $load['firstHeard'], $load['loadedAt'] ) ); ?>
 						</small>
+						<?php
+						foreach ( $load['networkChanges'] ?? [] as $change ) {
+							$what = [ 'offline' => 'Offline', 'online' => 'Back online', 'unreachable' => 'Reports failing', 'reachable' => 'Reports through again' ][ $change['kind'] ];
+							$text = "$what " . maytable_diag_time( $change['at'] ) . ' (' . maytable_diag_after( $change['at'], $load['loadedAt'] ) . ')';
+							echo '<br><small>' . ( in_array( $change['kind'], [ 'offline', 'unreachable' ], true ) ? maytable_diag_bad( $text ) : esc_html( $text ) ) . '</small>';
+						}
+						?>
 					</td>
 					<td>
 						<?php

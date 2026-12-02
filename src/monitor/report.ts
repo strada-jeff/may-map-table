@@ -16,7 +16,8 @@
  * Every request also carries this page load's diagnostics (see `diagnostics`
  * below) for the CMS's admin-only Tools → Table Diagnostics log: whether a
  * touchscreen was there when the page opened, when the first tap came,
- * errors, memory. Nothing of it shows on the table or the staff monitor.
+ * when the network dropped and came back, errors, memory. Nothing of it
+ * shows on the table or the staff monitor.
  */
 
 import { getContentSource } from "../data/api";
@@ -69,6 +70,7 @@ const MAX_ERRORS = 5; // the newest few; the count covers the rest
 const MAX_ERROR_LENGTH = 200;
 const TOUCH_POLL_MS = 2000;
 const MAX_TOUCH_CHANGES = 10;
+const MAX_NETWORK_CHANGES = 20;
 
 /** Identifies this page load, so the CMS keeps one diagnostics row per load. */
 const BOOT_ID = Math.random().toString(36).slice(2, 12).padEnd(10, "0");
@@ -85,6 +87,17 @@ const onlineAtLoad = navigator.onLine;
 // as the page closes can see 0 (Chrome's touch emulation already resets).
 let touchPoints = touchAtLoad;
 const touchChanges: { points: number; at: number }[] = [];
+
+// The connection as it went while the page was open. "offline"/"online"
+// are the browser's own word, which only knows whether the PC has a network
+// at all; "unreachable"/"reachable" are these reports failing to get through
+// (no answer, or none within REQUEST_TIMEOUT_MS) and then getting through
+// again, which also catches an internet outage beyond a working local
+// network, or the CMS being down. A change made offline arrives with the
+// first report that gets through afterwards.
+type NetworkChange = "offline" | "online" | "unreachable" | "reachable";
+const networkChanges: { kind: NetworkChange; at: number }[] = [];
+let reachable = true;
 
 const taps = { touch: 0, mouse: 0, pen: 0 };
 let firstTap: { at: number; type: string } | null = null;
@@ -121,6 +134,14 @@ if (monitorEnabled) {
     if (touchChanges.length > MAX_TOUCH_CHANGES) touchChanges.shift();
     markDiagnostics();
   }, TOUCH_POLL_MS);
+  window.addEventListener("offline", () => {
+    recordNetwork("offline");
+    markDiagnostics();
+  });
+  window.addEventListener("online", () => {
+    recordNetwork("online");
+    markDiagnostics();
+  });
   window.addEventListener("error", (event) => recordError(event.message || String(event.error)));
   window.addEventListener("unhandledrejection", (event) => {
     const reason: unknown = event.reason;
@@ -141,6 +162,11 @@ function recordError(message: string): void {
   errors.push({ message: message.slice(0, MAX_ERROR_LENGTH), at: Date.now() });
   if (errors.length > MAX_ERRORS) errors.shift();
   markDiagnostics();
+}
+
+function recordNetwork(kind: NetworkChange, at = Date.now()): void {
+  networkChanges.push({ kind, at });
+  if (networkChanges.length > MAX_NETWORK_CHANGES) networkChanges.shift();
 }
 
 function markDiagnostics(): void {
@@ -189,6 +215,7 @@ function diagnostics(now: number) {
     touchChanges: touchChanges.map((change) => ({ points: change.points, ago: now - change.at })),
     touchEvents: touchEventsAtLoad,
     onlineAtLoad,
+    networkChanges: networkChanges.map((change) => ({ kind: change.kind, ago: now - change.at })),
     content: getContentSource(),
     taps,
     firstTapAgo: firstTap ? now - firstTap.at : null,
@@ -257,26 +284,40 @@ async function flush(): Promise<void> {
 
   inFlight = true;
   lastSentAt = now;
+  const retry = () => {
+    queue = [...batch, ...queue].slice(-MAX_QUEUE);
+    diagnosticsDirty = true;
+    inFlight = false;
+    schedule(RETRY_DELAY_MS);
+  };
+  let response: Response;
   try {
     // text/plain keeps this a "simple" cross-origin request: no preflight,
     // which keepalive requests (sent as the page unloads) can't make.
-    const response = await fetch(ENDPOINT, {
+    response = await fetch(ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "text/plain" },
       body,
       keepalive: true,
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
-    if (response.status >= 500 || response.status === 429) throw new Error(`${response.status}`);
-    // Any other refusal (a wrong key) won't fix itself on a retry: drop it.
-    if (!response.ok) console.warn(`Monitor: CMS refused activity (${response.status}).`);
   } catch {
-    queue = [...batch, ...queue].slice(-MAX_QUEUE);
-    diagnosticsDirty = true;
-    inFlight = false;
-    schedule(RETRY_DELAY_MS);
-    return;
+    // No answer at all. Not markDiagnostics: the retry below is the next send.
+    if (reachable) {
+      reachable = false;
+      recordNetwork("unreachable", now);
+    }
+    return retry();
   }
+  if (!reachable) {
+    reachable = true;
+    recordNetwork("reachable", now);
+    diagnosticsDirty = true;
+  }
+  // The CMS answered, so the connection's fine, but it wants this again later.
+  if (response.status >= 500 || response.status === 429) return retry();
+  // Any other refusal (a wrong key) won't fix itself on a retry: drop it.
+  if (!response.ok) console.warn(`Monitor: CMS refused activity (${response.status}).`);
   inFlight = false;
   // Anything that arrived mid-request (a flush then found inFlight and quit).
   if (queue.length > 0 || diagnosticsDirty) schedule(FLUSH_DELAY_MS);
