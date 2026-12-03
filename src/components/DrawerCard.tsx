@@ -25,9 +25,11 @@ export default function DrawerCard({
   const { openDetails } = useDetails();
 
   const title = pin.kind === "model-home" ? pin.name : pin.title;
-  // Model homes: the builder, then the neighborhood under it.
+  // Model homes: the builder, the neighborhood, then the price point.
   const subtitles = (
-    pin.kind === "model-home" ? [builderName, pin.neighborhood] : [pin.neighborhood]
+    pin.kind === "model-home"
+      ? [builderName, pin.neighborhood, pin.priceText]
+      : [pin.neighborhood]
   ).filter((line): line is string => !!line);
   const image = pin.images[0];
 
@@ -57,9 +59,9 @@ export default function DrawerCard({
           <p className="font-vision text-[50px] leading-[52px] text-mayfair-navy">
             {title}
           </p>
-          {subtitles.map((line) => (
+          {subtitles.map((line, i) => (
             <p
-              key={line}
+              key={i}
               className="truncate font-vision text-[20px] font-extrabold uppercase leading-none tracking-[0.05em] text-mayfair-navy"
             >
               {line}
