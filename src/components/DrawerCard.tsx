@@ -25,12 +25,11 @@ export default function DrawerCard({
   const { openDetails } = useDetails();
 
   const title = pin.kind === "model-home" ? pin.name : pin.title;
-  // Model homes: the builder, the neighborhood, then the price point.
+  // Model homes: the builder and neighborhood (caps), then the price point (sentence case).
   const subtitles = (
-    pin.kind === "model-home"
-      ? [builderName, pin.neighborhood, pin.priceText]
-      : [pin.neighborhood]
+    pin.kind === "model-home" ? [builderName, pin.neighborhood] : [pin.neighborhood]
   ).filter((line): line is string => !!line);
+  const price = pin.kind === "model-home" ? pin.priceText : undefined;
   const image = pin.images[0];
 
   function showDetails() {
@@ -54,19 +53,21 @@ export default function DrawerCard({
       <div className="h-[323px] w-[322px] shrink-0 overflow-hidden bg-mayfair-blue/20">
         {image && <img src={image} alt="" className="size-full object-cover" />}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col justify-between pb-[18px] pr-[22px] pt-[18px]">
-        <div className="flex flex-col gap-[14px]">
-          <p className="font-vision text-[50px] leading-[52px] text-mayfair-navy">
-            {title}
-          </p>
+      <div className="flex min-w-0 flex-1 flex-col justify-between pb-[18px] pr-[22px] pt-[26px]">
+        {/* Lines are trimmed to cap height/baseline so the 26px gaps match the design exactly. */}
+        <div className="flex flex-col gap-[26px] break-words text-mayfair-navy *:[text-box:trim-both_cap_alphabetic]">
+          <p className="font-vision text-[50px] leading-[52px]">{title}</p>
           {subtitles.map((line, i) => (
             <p
               key={i}
-              className="truncate font-vision text-[20px] font-extrabold uppercase leading-none tracking-[0.05em] text-mayfair-navy"
+              className="font-vision text-[20px] font-extrabold uppercase leading-[24px] tracking-[0.05em]"
             >
               {line}
             </p>
           ))}
+          {price && (
+            <p className="font-vision text-[20px] font-extrabold leading-[24px]">{price}</p>
+          )}
         </div>
 
         <div className="flex items-center justify-between gap-3">
