@@ -265,9 +265,9 @@
     "id": "PIN_Model_home_2",
     "label": "Model home 2",
     "box": [
-      2114,
-      1390,
-      81,
+      2136,
+      1359,
+      82,
       48
     ],
     "map": "whole",
@@ -289,10 +289,10 @@
     "id": "PIN_Model_home_4",
     "label": "Model home 4",
     "box": [
-      2192,
-      1415,
-      85,
-      43
+      2228,
+      1378,
+      84,
+      42
     ],
     "map": "whole",
     "lottie": []
@@ -313,10 +313,10 @@
     "id": "PIN_Model_home_6",
     "label": "Model home 6",
     "box": [
-      2029,
-      1420,
+      2043,
+      1365,
       85,
-      41
+      40
     ],
     "map": "whole",
     "lottie": []
@@ -425,8 +425,8 @@
     "id": "PIN_School_backpack",
     "label": "School backpack",
     "box": [
-      912,
-      1206,
+      2066,
+      1037,
       40,
       48
     ],
@@ -437,10 +437,10 @@
     "id": "PIN_Shopping_bags_north",
     "label": "Shopping bags north",
     "box": [
-      1834,
-      827,
-      78,
-      51
+      1667,
+      666,
+      79,
+      52
     ],
     "map": "whole",
     "lottie": []
