@@ -238,8 +238,6 @@ export default function RouteLine({ route, fadeOut }: RouteLineProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route, points]);
 
-  if (lines.length === 0) return null;
-
   // Every line draws in together over the same time, each revealing its
   // own length.
   const drawn = lines.map((line) => {
@@ -248,10 +246,16 @@ export default function RouteLine({ route, fadeOut }: RouteLineProps) {
     return { attr: line.map(([x, y]) => `${x},${y}`).join(" "), length };
   });
 
-  const last = lines[lines.length - 1]!;
-  const [endX, endY] = last[last.length - 1]!;
-  const [prevX, prevY] = last[last.length - 2]!;
-  const arrowAngle = (Math.atan2(endY - prevY, endX - prevX) * 180) / Math.PI;
+  // A pin that sits on its origin (Welcome Cafe) has no line to draw: the
+  // route is still shown, as just its "you are here" badge, so the badge
+  // doesn't vanish while the resting one is hidden for the route.
+  const last = lines[lines.length - 1];
+  let arrow: { x: number; y: number; angle: number } | null = null;
+  if (hasArrow && last) {
+    const [endX, endY] = last[last.length - 1]!;
+    const [prevX, prevY] = last[last.length - 2]!;
+    arrow = { x: endX, y: endY, angle: (Math.atan2(endY - prevY, endX - prevX) * 180) / Math.PI };
+  }
 
   return (
     <g
@@ -415,9 +419,9 @@ export default function RouteLine({ route, fadeOut }: RouteLineProps) {
             </g>
           ))}
         </g>
-        {hasArrow && (
+        {arrow && (
           <g
-            transform={`translate(${endX}, ${endY}) rotate(${arrowAngle}) scale(${0.5 + 0.5 * arrowT})`}
+            transform={`translate(${arrow.x}, ${arrow.y}) rotate(${arrow.angle}) scale(${0.5 + 0.5 * arrowT})`}
             opacity={arrowT}
             filter={`url(#${ARROW_SKETCH_FILTER_ID})`}
           >
