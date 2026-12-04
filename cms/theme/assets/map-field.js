@@ -17,6 +17,11 @@
  * drag a point to move it, Alt-click a point to delete it, click a line to
  * add a point there.
  *
+ * "Draw tap area" outlines areas where a tap on the kiosk's map opens this
+ * pin, as its icon does: closed polygons, invisible on the kiosk, written
+ * as JSON ([[[x, y], ...], ...]) into the hidden Tap area field. Drawn and
+ * edited like the trail.
+ *
  * The directions route is previewed on the map, planned by the app's own
  * planner (assets/routing.js) from the field values as they stand. "Route
  * via" places waypoints that steer it — for when a longer road is the
@@ -50,6 +55,7 @@
     const trailInput = document.querySelector('.acf-field[data-key="field_location_trail"] textarea');
     const actionField = document.querySelector('.acf-field[data-key="field_location_map_action"]');
     const viaInput = document.querySelector('.acf-field[data-key="field_pin_via"] textarea');
+    const areaInput = document.querySelector('.acf-field[data-key="field_pin_tap_area"] textarea');
     const pieces = new Map((config.artwork ?? []).map((piece) => [piece.id, piece]));
     const piece = () => pieces.get(artworkSelect?.value ?? "") ?? null;
 
@@ -61,6 +67,7 @@
           <label><input type="radio" name="maytable-map-mode" value="icon"> Click places the icon</label>
           <label class="maytable-map__via-only"><input type="radio" name="maytable-map-mode" value="via"> Route via</label>
           <label class="maytable-map__trail-only"><input type="radio" name="maytable-map-mode" value="trail"> Draw trail</label>
+          <label class="maytable-map__area-only"><input type="radio" name="maytable-map-mode" value="area"> Draw tap area</label>
         </span>
         <span class="maytable-map__pin-tools">
           <button type="button" class="button" data-action="snap">Snap to road</button>
@@ -71,6 +78,12 @@
           <button type="button" class="button" data-action="trail-undo">Undo</button>
           <button type="button" class="button" data-action="trail-delete">Delete segment</button>
           <button type="button" class="button" data-action="trail-clear">Clear trail</button>
+        </span>
+        <span class="maytable-map__area-tools">
+          <button type="button" class="button" data-action="area-new">New area</button>
+          <button type="button" class="button" data-action="area-undo">Undo</button>
+          <button type="button" class="button" data-action="area-delete">Delete area</button>
+          <button type="button" class="button" data-action="area-clear">Clear tap areas</button>
         </span>
         <span class="maytable-map__via-tools">
           <button type="button" class="button" data-action="via-undo">Undo</button>
@@ -90,6 +103,7 @@
             <g class="maytable-map__roads"></g>
             <rect class="maytable-map__artwork"></rect>
             <g class="maytable-map__route"></g>
+            <g class="maytable-map__area"></g>
             <g class="maytable-map__trail"></g>
             <g class="maytable-map__others"></g>
             <line class="maytable-map__snap-line"></line>
@@ -114,6 +128,7 @@
     const status = ui.querySelector(".maytable-map__status");
     const artworkOutline = ui.querySelector(".maytable-map__artwork");
     const trailLayer = ui.querySelector(".maytable-map__trail");
+    const areaLayer = ui.querySelector(".maytable-map__area");
     const routeLayer = ui.querySelector(".maytable-map__route");
     const viaLayer = ui.querySelector(".maytable-map__via");
 
@@ -221,85 +236,200 @@
       render();
     }
 
-    // ── Trail: segments of [x, y] points, in the Trail path field ──
-    const trail = { segments: [], active: 0, undo: [] };
-    if (trailInput) {
-      try {
-        const parsed = JSON.parse(trailInput.value || "[]");
-        if (Array.isArray(parsed)) {
-          trail.segments = parsed
-            .filter(Array.isArray)
-            .map((segment) => segment.filter((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)))
-            .filter((segment) => segment.length);
-        }
-      } catch {
-        // Unreadable: start over rather than break the page.
-      }
-      trail.active = Math.max(0, trail.segments.length - 1);
-    }
     const showsTrail = () => !!trailInput && actionField?.querySelector("input:checked")?.value === "trail";
     const round = (n) => Math.round(n * 100) / 100;
 
-    /** Call before each change, so Undo can step back to here. */
-    function remember() {
-      trail.undo.push(JSON.stringify({ segments: trail.segments, active: trail.active }));
-      if (trail.undo.length > UNDO_LIMIT) trail.undo.shift();
-    }
-    function saveTrail() {
-      const segments = trail.segments.filter((segment) => segment.length);
-      trailInput.value = segments.length ? JSON.stringify(segments.map((s) => s.map(([x, y]) => [round(x), round(y)]))) : "";
-      trailInput.dispatchEvent(new Event("change", { bubbles: true }));
-      render();
-    }
-    function activeSegment() {
-      if (!trail.segments[trail.active]) {
-        trail.segments.push([]);
-        trail.active = trail.segments.length - 1;
+    /**
+     * Edits one or more shapes of [x, y] points kept as JSON
+     * ([[[x, y], ...], ...]) in a hidden textarea: the trail's line
+     * segments, or the tap areas' closed polygons. Click adds a point to
+     * the current shape, drag a point to move it, Alt-click a point to
+     * delete it, click a line to add a point there. Its SVG elements carry
+     * data-editor = `name`, which is also its mode and its toolbar
+     * actions' prefix.
+     */
+    function shapeEditor(name, textarea, layer, options) {
+      const { closed, minPoints, available, noun, emptyText, clearPrompt } = options;
+      const state = { shapes: [], active: 0, undo: [] };
+      if (textarea) {
+        try {
+          const parsed = JSON.parse(textarea.value || "[]");
+          if (Array.isArray(parsed)) {
+            state.shapes = parsed
+              .filter(Array.isArray)
+              .map((shape) => shape.filter((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)))
+              .filter((shape) => shape.length);
+          }
+        } catch {
+          // Unreadable: start over rather than break the page.
+        }
+        state.active = Math.max(0, state.shapes.length - 1);
       }
-      return trail.segments[trail.active];
-    }
 
-    function renderTrail() {
-      trailLayer.replaceChildren();
-      ui.classList.toggle("shows-trail", showsTrail());
-      if (!showsTrail()) return;
-      const px = 1 / view.scale;
-      trail.segments.forEach((segment, s) => {
-        const isActive = s === trail.active;
-        const points = segment.map((p) => p.join(",")).join(" ");
-        const hit = svg("polyline");
-        hit.setAttribute("class", "maytable-map__trail-hit");
-        hit.setAttribute("points", points);
-        hit.dataset.seg = s;
-        const visible = svg("polyline");
-        visible.setAttribute("class", `maytable-map__trail-line${isActive ? " is-active" : ""}`);
-        visible.setAttribute("points", points);
-        trailLayer.append(visible, hit);
-        segment.forEach((point, i) => {
-          const isEnd = isActive && i === segment.length - 1;
-          const vertex = svg("circle");
-          vertex.setAttribute("class", `maytable-map__trail-point${isActive ? " is-active" : ""}${isEnd ? " is-end" : ""}`);
-          vertex.setAttribute("r", (isEnd ? 7 : isActive ? 6 : 4.5) * px);
-          place(vertex, point);
-          vertex.dataset.seg = s;
-          vertex.dataset.pt = i;
-          trailLayer.append(vertex);
+      /** Call before each change, so Undo can step back to here. */
+      function remember() {
+        state.undo.push(JSON.stringify({ shapes: state.shapes, active: state.active }));
+        if (state.undo.length > UNDO_LIMIT) state.undo.shift();
+      }
+      function save() {
+        const shapes = state.shapes.filter((shape) => shape.length);
+        textarea.value = shapes.length ? JSON.stringify(shapes.map((s) => s.map(([x, y]) => [round(x), round(y)]))) : "";
+        textarea.dispatchEvent(new Event("change", { bubbles: true }));
+        render();
+      }
+      function activeShape() {
+        if (!state.shapes[state.active]) {
+          state.shapes.push([]);
+          state.active = state.shapes.length - 1;
+        }
+        return state.shapes[state.active];
+      }
+
+      function draw() {
+        layer.replaceChildren();
+        if (!available()) return;
+        const px = 1 / view.scale;
+        state.shapes.forEach((shape, s) => {
+          const isActive = s === state.active;
+          const points = shape.map((p) => p.join(",")).join(" ");
+          // The click target includes a polygon's closing edge.
+          const hit = svg("polyline");
+          hit.setAttribute("class", `maytable-map__${name}-hit`);
+          hit.setAttribute("points", closed && shape.length > 2 ? `${points} ${shape[0].join(",")}` : points);
+          hit.dataset.editor = name;
+          hit.dataset.seg = s;
+          const visible = svg(closed ? "polygon" : "polyline");
+          visible.setAttribute("class", `maytable-map__${name}-line${isActive ? " is-active" : ""}`);
+          visible.setAttribute("points", points);
+          layer.append(visible, hit);
+          shape.forEach((point, i) => {
+            const isEnd = isActive && i === shape.length - 1;
+            const vertex = svg("circle");
+            vertex.setAttribute("class", `maytable-map__${name}-point${isActive ? " is-active" : ""}${isEnd ? " is-end" : ""}`);
+            vertex.setAttribute("r", (isEnd ? 7 : isActive ? 6 : 4.5) * px);
+            place(vertex, point);
+            vertex.dataset.editor = name;
+            vertex.dataset.seg = s;
+            vertex.dataset.pt = i;
+            layer.append(vertex);
+          });
         });
-      });
+      }
+
+      function showStatus() {
+        const points = state.shapes.reduce((n, shape) => n + shape.length, 0);
+        const drawn = state.shapes.filter((shape) => shape.length >= minPoints).length;
+        const short = state.shapes.some((shape) => shape.length && shape.length < minPoints);
+        status.className = `maytable-map__status${short ? " is-far" : ""}`;
+        if (!points) {
+          status.textContent = emptyText;
+          return;
+        }
+        status.textContent =
+          `${drawn} ${noun}${drawn === 1 ? "" : "s"}, ${points} point${points === 1 ? "" : "s"}. ` +
+          `Clicks add to ${noun} ${state.active + 1}. Drag a point to move it, Alt-click to delete it, click a line to add a point.` +
+          (short ? ` A ${noun} needs at least ${minPoints} points, or it's left out.` : "");
+      }
+
+      /** A press on one of this editor's elements: "point" or "line", else null. */
+      function targetOf(el) {
+        if (el.dataset?.editor !== name) return null;
+        return el.dataset.pt !== undefined ? "point" : "line";
+      }
+
+      function movePoint(p, point, first) {
+        if (first) {
+          remember();
+          state.active = p.seg;
+        }
+        state.shapes[p.seg][p.pt] = point;
+        save();
+      }
+
+      function click(p, point) {
+        if (!available()) return;
+        if (p.shape === "point" && p.alt) {
+          remember();
+          state.shapes[p.seg].splice(p.pt, 1);
+          if (!state.shapes[p.seg].length) state.shapes.splice(p.seg, 1);
+          state.active = Math.min(p.seg, Math.max(0, state.shapes.length - 1));
+        } else if (p.shape === "point") {
+          state.active = p.seg; // Selects that shape: clicks now add to it.
+          return render();
+        } else if (p.shape === "line") {
+          // Into the stretch of the line nearest the click (a polygon's
+          // closing edge inserts at the end).
+          const shape = state.shapes[p.seg];
+          const edges = closed && shape.length > 2 ? shape.length + 1 : shape.length;
+          let best = { distance: Infinity, index: 1, point };
+          for (let i = 1; i < edges; i++) {
+            const q = projectOnSegment(point, shape[i - 1], shape[i % shape.length]);
+            const d = Math.hypot(q[0] - point[0], q[1] - point[1]);
+            if (d < best.distance) best = { distance: d, index: i, point: q };
+          }
+          remember();
+          shape.splice(best.index, 0, best.point);
+          state.active = p.seg;
+        } else {
+          remember();
+          activeShape().push(point);
+        }
+        save();
+      }
+
+      /** The toolbar's `${name}-…` buttons. */
+      function action(kind) {
+        if (kind === `${name}-new`) {
+          // An empty shape already waiting doesn't need another.
+          if (state.shapes[state.active]?.length !== 0) {
+            remember();
+            state.shapes.push([]);
+            state.active = state.shapes.length - 1;
+          }
+          render();
+        }
+        if (kind === `${name}-undo` && state.undo.length) {
+          const previous = JSON.parse(state.undo.pop());
+          state.shapes = previous.shapes;
+          state.active = previous.active;
+          save();
+        }
+        if (kind === `${name}-delete` && state.shapes[state.active]) {
+          remember();
+          state.shapes.splice(state.active, 1);
+          state.active = Math.max(0, state.shapes.length - 1);
+          save();
+        }
+        if (kind === `${name}-clear` && state.shapes.length && window.confirm(clearPrompt)) {
+          remember();
+          state.shapes = [];
+          state.active = 0;
+          save();
+        }
+      }
+
+      return { available, draw, showStatus, targetOf, movePoint, click, action };
     }
 
-    function trailStatus() {
-      const points = trail.segments.reduce((n, segment) => n + segment.length, 0);
-      const drawn = trail.segments.filter((segment) => segment.length >= 2).length;
-      status.className = "maytable-map__status";
-      if (!points) {
-        status.textContent = "Click the map to start the trail.";
-        return;
-      }
-      status.textContent =
-        `${drawn} segment${drawn === 1 ? "" : "s"}, ${points} point${points === 1 ? "" : "s"}. ` +
-        `Clicks add to segment ${trail.active + 1}. Drag a point to move it, Alt-click to delete it, click a line to add a point.`;
-    }
+    // Trail: line segments, in the Trail path field (locations showing a trail).
+    const trail = shapeEditor("trail", trailInput, trailLayer, {
+      closed: false,
+      minPoints: 2,
+      available: showsTrail,
+      noun: "segment",
+      emptyText: "Click the map to start the trail.",
+      clearPrompt: "Clear the whole trail?",
+    });
+    // Tap areas: closed polygons, in the Tap area field (every pin).
+    const area = shapeEditor("area", areaInput, areaLayer, {
+      closed: true,
+      minPoints: 3,
+      available: () => !!areaInput,
+      noun: "area",
+      emptyText: "Click the map to outline an area where a tap on the kiosk opens this pin.",
+      clearPrompt: "Clear all of this pin's tap areas?",
+    });
+    const editors = { trail, area };
 
     // ── Route via: waypoints in the Route via field, and the route preview ──
     const via = { points: [], undo: [] };
@@ -424,7 +554,8 @@
 
     // ── Drawing ──
     function render() {
-      renderTrail();
+      trail.draw();
+      area.draw();
       renderRoute();
       // Markers keep a constant on-screen size whatever the zoom.
       const px = 1 / view.scale;
@@ -437,7 +568,7 @@
       if (!a) {
         status.textContent = "Click the map to place this pin.";
         status.className = "maytable-map__status";
-        if (mode() === "trail") trailStatus();
+        editors[mode()]?.showStatus();
         return;
       }
       const o = offset();
@@ -456,7 +587,7 @@
         ? `${near.distance.toFixed(1)} from the nearest road. Directions end where the dashed line meets it.`
         : `${near.distance.toFixed(1)} from the nearest road — over the ${data.maxSnapDistance} limit. ` +
           `Move the pin onto the road at the entrance, or use Snap to road.`;
-      if (mode() === "trail") trailStatus();
+      editors[mode()]?.showStatus();
       if (mode() === "via" && ok) routeStatus();
     }
 
@@ -484,12 +615,13 @@
       if (e.button !== 0) return;
       viewport.setPointerCapture(e.pointerId);
       let target = e.target === anchorMarker ? "anchor" : e.target === iconMarker ? "icon" : null;
-      const drawing = mode() === "trail" && showsTrail();
-      if (drawing && e.target.dataset?.pt !== undefined) target = "trail-point";
-      else if (drawing && e.target.dataset?.seg !== undefined) target = "trail-line";
+      const editor = editors[mode()];
+      const shape = editor?.available() ? editor.targetOf(e.target) : null;
+      if (shape) target = "shape";
       if (mode() === "via" && e.target.dataset?.via !== undefined) target = "via-point";
       press = {
         target,
+        shape,
         seg: Number(e.target.dataset?.seg),
         pt: Number(e.target.dataset?.pt),
         via: Number(e.target.dataset?.via),
@@ -506,15 +638,11 @@
       const dx = e.clientX - press.startX;
       const dy = e.clientY - press.startY;
       if (!press.moved && Math.hypot(dx, dy) < CLICK_SLOP_PX) return;
-      if (!press.moved && press.target === "trail-point") {
-        remember();
-        trail.active = press.seg;
-      }
-      if (!press.moved && press.target === "via-point") rememberVia();
+      const first = !press.moved;
+      if (first && press.target === "via-point") rememberVia();
       press.moved = true;
-      if (press.target === "trail-point") {
-        trail.segments[press.seg][press.pt] = toMap(e);
-        saveTrail();
+      if (press.target === "shape" && press.shape === "point") {
+        editors[mode()].movePoint(press, toMap(e), first);
       } else if (press.target === "via-point") {
         via.points[press.via] = nearestRoadPoint(toMap(e)).point;
         saveVia();
@@ -527,7 +655,7 @@
     });
     viewport.addEventListener("pointerup", (e) => {
       if (press && !press.moved) {
-        if (mode() === "trail" && press.target !== "anchor" && press.target !== "icon") trailClick(press, toMap(e));
+        if (editors[mode()] && press.target !== "anchor" && press.target !== "icon") editors[mode()].click(press, toMap(e));
         else if (mode() === "via" && press.target !== "anchor" && press.target !== "icon") viaClick(press, toMap(e));
         else if (mode() === "anchor" || mode() === "icon") (mode() === "icon" ? setIcon : setAnchor)(toMap(e));
       }
@@ -546,35 +674,6 @@
       }
       saveVia();
     }
-    function trailClick(p, point) {
-      if (!showsTrail()) return;
-      if (p.target === "trail-point" && p.alt) {
-        remember();
-        trail.segments[p.seg].splice(p.pt, 1);
-        if (!trail.segments[p.seg].length) trail.segments.splice(p.seg, 1);
-        trail.active = Math.min(p.seg, Math.max(0, trail.segments.length - 1));
-      } else if (p.target === "trail-point") {
-        trail.active = p.seg; // Selects that segment: clicks now add to it.
-        return render();
-      } else if (p.target === "trail-line") {
-        // Into the stretch of the line nearest the click.
-        const segment = trail.segments[p.seg];
-        let best = { distance: Infinity, index: 1, point };
-        for (let i = 1; i < segment.length; i++) {
-          const q = projectOnSegment(point, segment[i - 1], segment[i]);
-          const d = Math.hypot(q[0] - point[0], q[1] - point[1]);
-          if (d < best.distance) best = { distance: d, index: i, point: q };
-        }
-        remember();
-        segment.splice(best.index, 0, best.point);
-        trail.active = p.seg;
-      } else {
-        remember();
-        activeSegment().push(point);
-      }
-      saveTrail();
-    }
-
     viewport.addEventListener(
       "wheel",
       (e) => {
@@ -592,31 +691,7 @@
       if (action === "zoom-out") zoomAt(view.scale / 1.5, ...middle());
       if (action === "fit") setView(fitScale(), 0, 0);
       if (action === "snap" && anchor()) setAnchor(nearestRoadPoint(anchor()).point);
-      if (action === "trail-new") {
-        // An empty segment already waiting doesn't need another.
-        if (trail.segments[trail.active]?.length !== 0) {
-          remember();
-          trail.segments.push([]);
-          trail.active = trail.segments.length - 1;
-        }
-        render();
-      }
-      if (action === "trail-undo" && trail.undo.length) {
-        Object.assign(trail, JSON.parse(trail.undo.pop()));
-        saveTrail();
-      }
-      if (action === "trail-delete" && trail.segments[trail.active]) {
-        remember();
-        trail.segments.splice(trail.active, 1);
-        trail.active = Math.max(0, trail.segments.length - 1);
-        saveTrail();
-      }
-      if (action === "trail-clear" && trail.segments.length && window.confirm("Clear the whole trail?")) {
-        remember();
-        trail.segments = [];
-        trail.active = 0;
-        saveTrail();
-      }
+      for (const editor of Object.values(editors)) editor.action(action);
       if (action === "via-undo" && via.undo.length) {
         via.points = JSON.parse(via.undo.pop());
         saveVia();
@@ -645,6 +720,7 @@
     // Route via only while it's Directions.
     function syncTrailMode() {
       ui.classList.toggle("can-draw-trail", showsTrail());
+      ui.classList.toggle("can-draw-area", !!areaInput);
       ui.classList.toggle("can-route-via", showsRoute());
       if (!showsTrail() && mode() === "trail") ui.querySelector('input[value="anchor"]').checked = true;
       if (!showsRoute() && mode() === "via") ui.querySelector('input[value="anchor"]').checked = true;
@@ -653,6 +729,7 @@
     function syncMode() {
       ui.classList.toggle("is-trail-mode", mode() === "trail");
       ui.classList.toggle("is-via-mode", mode() === "via");
+      ui.classList.toggle("is-area-mode", mode() === "area");
       render();
     }
     actionField?.addEventListener("change", syncTrailMode);

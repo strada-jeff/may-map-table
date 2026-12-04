@@ -105,6 +105,16 @@
             "ui": 0
         },
         {
+            "key": "field_pin_tap_area",
+            "label": "Tap area",
+            "name": "tap_area",
+            "type": "textarea",
+            "instructions": "Drawn on the Map position map (choose Draw tap area there; hidden here). JSON polygons in map units: a tap inside one on the kiosk opens this pin.",
+            "required": 0,
+            "rows": 2,
+            "new_lines": ""
+        },
+        {
             "key": "field_pin_tab_visit",
             "label": "Visit",
             "name": "",
@@ -172,5 +182,5 @@
     "hide_on_screen": "",
     "active": true,
     "description": "",
-    "modified": 1796402746
+    "modified": 1796407005
 }

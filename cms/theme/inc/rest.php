@@ -175,12 +175,20 @@ function maytable_neighborhood( WP_Post $post ): string {
  * of at least two points.
  */
 function maytable_trail( string $json ): array {
-	$segments = [];
-	foreach ( (array) json_decode( $json, true ) as $segment ) {
-		$points = maytable_clean_points( (array) $segment );
-		if ( count( $points ) >= 2 ) $segments[] = $points;
+	return maytable_shapes( $json, 2 );
+}
+
+/**
+ * JSON shapes ([[[x, y], ...], ...], drawn by assets/map-field.js) as clean
+ * point lists: number pairs only, and shapes of at least $min_points.
+ */
+function maytable_shapes( string $json, int $min_points ): array {
+	$shapes = [];
+	foreach ( (array) json_decode( $json, true ) as $shape ) {
+		$points = maytable_clean_points( (array) $shape );
+		if ( count( $points ) >= $min_points ) $shapes[] = $points;
 	}
-	return $segments;
+	return $shapes;
 }
 
 /** The Route via field's JSON ([[x, y], ...], placed by assets/map-field.js) as clean points. */
@@ -229,6 +237,10 @@ function maytable_pin( WP_Post $post ): array {
 
 	// BasePin.letsEatBadge in pins.ts: only sent when ticked.
 	if ( get_field( 'lets_eat_badge', $post ) ) $pin['letsEatBadge'] = true;
+
+	// BasePin.tapArea in pins.ts: the Tap area polygons, when any are drawn.
+	$tap_area = maytable_shapes( (string) get_field( 'tap_area', $post ), 3 );
+	if ( $tap_area ) $pin['tapArea'] = $tap_area;
 
 	return $pin;
 }

@@ -34,6 +34,7 @@ const basePin = {
   neighborhood: z.string().optional(),
   via: z.array(point).min(1).optional(),
   letsEatBadge: z.literal(true).optional(),
+  tapArea: z.array(z.array(point).min(3)).min(1).optional(),
 };
 
 const modelHome: z.ZodType<ModelHome> = z.object({

@@ -227,6 +227,80 @@
   pointer-events: all;
 }
 
+/* ── Tap areas (every pin): where a tap on the kiosk opens it ── */
+
+/* The map edits it; the raw JSON stays out of the way. */
+.acf-field[data-key="field_pin_tap_area"] {
+  display: none !important;
+}
+
+.maytable-map__area-tools {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.maytable-map:not(.can-draw-area) .maytable-map__area-only,
+.maytable-map:not(.is-area-mode) .maytable-map__area-tools,
+.maytable-map.is-area-mode .maytable-map__pin-tools {
+  display: none;
+}
+
+.maytable-map__area-line {
+  fill: rgba(224, 122, 31, 0.15);
+  stroke: #e07a1f;
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+.maytable-map__area-line.is-active {
+  fill: rgba(224, 122, 31, 0.25);
+  opacity: 1;
+}
+
+/* A wider, invisible outline to click on (adds a point there). */
+.maytable-map__area-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+  cursor: copy;
+}
+
+.maytable-map__area-point {
+  fill: #fff;
+  stroke: #e07a1f;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+  cursor: move;
+}
+
+.maytable-map__area-point.is-active {
+  fill: #e07a1f;
+  stroke: #fff;
+}
+
+/* Where the next click continues the outline from. */
+.maytable-map__area-point.is-end {
+  fill: #fff;
+  stroke: #e07a1f;
+  stroke-width: 3px;
+}
+
+/* Editable only in Draw tap area; otherwise just shown. */
+.maytable-map.is-area-mode .maytable-map__area-hit {
+  pointer-events: stroke;
+}
+
+.maytable-map.is-area-mode .maytable-map__area-point {
+  pointer-events: all;
+}
+
 /* ── Route preview and Route via (pins showing directions) ── */
 
 /* The map edits it; the raw JSON stays out of the way. */

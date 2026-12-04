@@ -47,6 +47,7 @@ export const CONFIG = {
       minContactMs: 50, // shorter contacts are IR ghost points
       mapDriftSlackPx: 20, // tap rejected only if the map moved more than the finger did, plus this (i.e. a pinch moved it)
       maxScaleChange: 0.06, // tap rejected if zoom changed more than this ratio during it
+      artTolerancePx: 12, // a tap this close (screen px) to a pin's painted art or drawn tap area still opens it
     },
   },
   // Background artwork pyramid (tools/build-artwork.ts, ArtworkTiles): one

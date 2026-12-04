@@ -36,6 +36,7 @@ function maytable_issue_types(): array {
 		'no-neighborhood' => [ 'warning', 'No neighborhood' ],
 		'overlap'        => [ 'warning', 'Icons overlap on the map' ],
 		'no-trail'       => [ 'warning', 'Set to show a trail, but none is drawn (shows directions)' ],
+		'short-tap-area' => [ 'warning', 'A tap area has fewer than 3 points (left out)' ],
 	];
 }
 
@@ -125,6 +126,9 @@ function maytable_content_issues( int $include_post_id = 0 ): array {
 			$text = [ $pin['title'], $pin['neighborhood'] ?? '', $pin['description'], $pin['address'] ];
 		}
 		if ( preg_match( MAYTABLE_PLACEHOLDER, implode( "\n", $text ) ) ) $flag( 'placeholder' );
+		if ( count( maytable_shapes( (string) get_field( 'tap_area', $post ), 1 ) ) > count( $pin['tapArea'] ?? [] ) ) {
+			$flag( 'short-tap-area' );
+		}
 	}
 
 	// Recorded under both pins of a pair, for each one's edit screen; the

@@ -71,6 +71,12 @@ type BasePin = {
    * (LetsEatBadgeArtwork) in place of the usual one. Absent when unticked.
    */
   letsEatBadge?: true;
+  /**
+   * Tap areas drawn on the CMS's map field: closed polygons in artwork px,
+   * invisible on the table, where a tap opens this pin's details like its
+   * marker does (useMapTargetTap). Absent when none are drawn.
+   */
+  tapArea?: Point[][];
 };
 
 export type ModelHome = BasePin & {

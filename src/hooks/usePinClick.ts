@@ -7,16 +7,19 @@ import type { Transform } from "./mapTransform";
 import type { DestinationPin } from "../types/pins";
 
 /**
- * Shared by both marker types — a pin tap always opens its details view.
- * On top of useTap's own movement check, a tap is dropped if the map moved
- * more than the finger did: in a two-finger pinch, the finger that landed
- * on the pin can stay perfectly still while the other one zooms, and
- * lifting it shouldn't then open that pin. Measured relative to the finger
- * rather than as a fixed limit, since a one-finger tap's own jitter moves
- * the map by the same amount once it's past the pan threshold.
+ * A tap on the map: useTap's own movement check, plus the map-drift guard
+ * below. `onTap` gets where the finger lifted, in client px. Shared by the
+ * pin markers (usePinClick) and the map's own taps on artwork and tap
+ * areas (useMapTargetTap), so all of them follow the same rules.
+ *
+ * A tap is dropped if the map moved more than the finger did: in a
+ * two-finger pinch, the finger that landed on the pin can stay perfectly
+ * still while the other one zooms, and lifting it shouldn't then open that
+ * pin. Measured relative to the finger rather than as a fixed limit, since
+ * a one-finger tap's own jitter moves the map by the same amount once it's
+ * past the pan threshold.
  */
-export function usePinClick(pinId: DestinationPin["id"]): TapHandlers {
-  const { openDetails } = useDetails();
+export function useMapTap(onTap: (at: { x: number; y: number }) => void): TapHandlers {
   const controls = useMapControls();
   const { maxMovePx, minContactMs, mapDriftSlackPx, maxScaleChange } = useTouchSettings().pinTap;
   const start = useRef<{ x: number; y: number; transform: Transform } | null>(null);
@@ -36,7 +39,7 @@ export function usePinClick(pinId: DestinationPin["id"]): TapHandlers {
           return;
         }
       }
-      openDetails(pinId);
+      onTap(end.current);
     },
     { maxMovePx, minContactMs },
   );
@@ -52,4 +55,10 @@ export function usePinClick(pinId: DestinationPin["id"]): TapHandlers {
       tap.onPointerUp(e);
     },
   };
+}
+
+/** Shared by both marker types — a pin tap always opens its details view. */
+export function usePinClick(pinId: DestinationPin["id"]): TapHandlers {
+  const { openDetails } = useDetails();
+  return useMapTap(() => openDetails(pinId));
 }
