@@ -265,8 +265,10 @@ export default function RouteLine({ route, fadeOut }: RouteLineProps) {
 
   // A pin that sits on its origin (Welcome Cafe) has no line to draw, and
   // its own art covers the origin: no badge either, as the visitor is
-  // already there. The resting badge stays hidden for the route.
-  if (lines.length === 0) return null;
+  // already there. The resting badge stays hidden for the route. A pin with
+  // the "Let's eat!" badge (Ollie's Market, on the same spot) still shows
+  // it: the CMS asked for it.
+  if (lines.length === 0 && !letsEat) return null;
   const last = lines[lines.length - 1];
   let arrow: { x: number; y: number; angle: number } | null = null;
   if (hasArrow && last) {
