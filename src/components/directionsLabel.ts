@@ -19,8 +19,12 @@ const CLEARANCE_PX = 12; // around the label when checking what it covers
 // Route length under the label counts this many px² each: the line is
 // thin, but covering it hides where the visitor is going.
 const ROUTE_WEIGHT = 40;
+// Each px² of the "you are here" badge under the label counts this many
+// times the art's: the art is scenery, but the badge is the other end of
+// the visitor's trip, and covering it (or being covered by it) loses both.
+const BADGE_WEIGHT = 10;
 
-type Rect = readonly [number, number, number, number]; // left, top, right, bottom
+export type Rect = readonly [number, number, number, number]; // left, top, right, bottom
 
 /**
  * The label's rectangle on `side`, in the marker's full-size px relative
@@ -50,18 +54,21 @@ type Choice = {
   /** The route's polylines (a trail can have several). */
   lines: readonly (readonly Point[])[];
   piece: ArtworkPiece | undefined;
+  /** The route's "you are here" badge, [left, top, right, bottom] in map units. */
+  badge?: Rect;
   /** The scale the route is framed at: sets how much map the label covers. */
   scale: number;
   size: LabelSize;
 };
 
 /**
- * The side where the label covers the least of the route line and the
- * destination's art, at the scale the route will be framed at. The label
- * keeps a fixed screen size while the map zooms (KeepScale), so map
- * features are brought into the marker's own px for the comparison.
+ * The side where the label covers the least of the route line, its "you
+ * are here" badge and the destination's art, at the scale the route will
+ * be framed at. The label keeps a fixed screen size while the map zooms
+ * (KeepScale), so map features are brought into the marker's own px for
+ * the comparison.
  */
-export function chooseLabelSide({ position, anchor, lines, piece, scale, size }: Choice): { side: LabelSide; costs: Record<LabelSide, number> } {
+export function chooseLabelSide({ position, anchor, lines, piece, badge, scale, size }: Choice): { side: LabelSide; costs: Record<LabelSide, number> } {
   const k = scale / pinSize(scale); // map units -> marker px
   const local = ([x, y]: Point): Point => [(x - position[0]) * k, (y - position[1]) * k];
   const localLines = lines.map((line) => line.map(local));
@@ -73,6 +80,13 @@ export function chooseLabelSide({ position, anchor, lines, piece, scale, size }:
         return [l, t, r, b];
       })()
     : null;
+  const badgeRect: Rect | null = badge
+    ? (() => {
+        const [l, t] = local([badge[0], badge[1]]);
+        const [r, b] = local([badge[2], badge[3]]);
+        return [l, t, r, b];
+      })()
+    : null;
 
   const costs = {} as Record<LabelSide, number>;
   for (const side of SIDES) {
@@ -81,7 +95,10 @@ export function chooseLabelSide({ position, anchor, lines, piece, scale, size }:
     let routeInside = 0;
     for (const line of localLines)
       for (let i = 1; i < line.length; i++) routeInside += clippedLength(line[i - 1], line[i], rect);
-    costs[side] = routeInside * ROUTE_WEIGHT + (art ? overlapArea(rect, art) : 0);
+    costs[side] =
+      routeInside * ROUTE_WEIGHT +
+      (art ? overlapArea(rect, art) : 0) +
+      (badgeRect ? overlapArea(rect, badgeRect) * BADGE_WEIGHT : 0);
   }
   // Strictly lower only, so ties fall to the earlier (preferred) side.
   const side = SIDES.reduce((best, s) => (costs[s] < costs[best] ? s : best));

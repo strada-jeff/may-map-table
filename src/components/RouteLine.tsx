@@ -211,6 +211,7 @@ export default function RouteLine({ route, fadeOut }: RouteLineProps) {
         anchor: markerAnchor(destination),
         lines,
         piece: artworkPiece(destination.artwork),
+        badge: [badgeCorners[0][0], badgeCorners[0][1], badgeCorners[1][0], badgeCorners[1][1]],
         scale: target.scale,
         size: labelSize.current,
       });
