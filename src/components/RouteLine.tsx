@@ -193,7 +193,7 @@ export default function RouteLine({ route, fadeOut }: RouteLineProps) {
         [...points, ...badgeCorners],
         padding,
         zoomToScale(CONFIG.map.minZoom),
-        zoomToScale(CONFIG.map.maxZoom),
+        zoomToScale(Math.min(CONFIG.routing.maxFitZoom, CONFIG.map.maxZoom)),
         uiFitInsets(detailsOpenForRoute ? CONFIG.details.panelWidthPx : 0),
         destination
           ? [markerBox(destination, CONFIG.routing.destinationBufferPx, { side, size: labelSize.current })]

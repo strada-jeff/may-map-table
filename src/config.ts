@@ -61,6 +61,7 @@ export const CONFIG = {
   routing: {
     maxSnapDistance: 60, // map units; a pin farther than this from a road is reported as misplaced (it still routes, from the nearest road)
     fitPaddingPx: 200, // Screen-pixel padding when the map fits to a route or filter, measured from the UI around the map (closed drawer strip or open panel on the left, control column on the right), not the screen edge.
+    maxFitZoom: 2, // closest a route fit zooms (4x, vs map.maxZoom's 8x): a very short route (Ollie's, whose pin sits on its origin) otherwise fills the screen with a giant "you are here" badge that covers the directions label
     destinationBufferPx: 200, // extra screen px kept around the destination's flag/balloon in a route fit, so the place's art around it shows too
     // Where each origin's "you are here" badge is drawn — independent of
     // that #origins anchor itself, which network.svg pins onto the road
