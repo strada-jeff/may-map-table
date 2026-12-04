@@ -55,8 +55,8 @@
     "id": "PIN_Coffee",
     "label": "Coffee",
     "box": [
-      1858,
-      1468,
+      1866,
+      1530,
       48,
       42
     ],
@@ -449,8 +449,8 @@
     "id": "PIN_Shopping_bags_south",
     "label": "Shopping bags south",
     "box": [
-      1890,
-      1614,
+      1885,
+      1678,
       78,
       52
     ],
@@ -473,10 +473,10 @@
     "id": "PIN_Shopping_cart",
     "label": "Shopping cart",
     "box": [
-      1910,
-      1685,
+      1935,
+      1735,
       62,
-      56
+      57
     ],
     "map": "whole",
     "lottie": []
