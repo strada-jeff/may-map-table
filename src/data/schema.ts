@@ -33,6 +33,7 @@ const basePin = {
   artwork: z.string().optional(),
   neighborhood: z.string().optional(),
   via: z.array(point).min(1).optional(),
+  letsEatBadge: z.literal(true).optional(),
 };
 
 const modelHome: z.ZodType<ModelHome> = z.object({

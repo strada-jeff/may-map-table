@@ -23,6 +23,12 @@ import YouAreHerePinArtwork, {
   CIRCLE_CY as BADGE_CIRCLE_CY,
   CIRCLE_RADIUS as BADGE_CIRCLE_RADIUS,
 } from "./YouAreHerePinIcon";
+import LetsEatBadgeArtwork, {
+  CIRCLE_CX as LETS_EAT_CIRCLE_CX,
+  CIRCLE_CY as LETS_EAT_CIRCLE_CY,
+  WIDTH as LETS_EAT_WIDTH,
+  HEIGHT as LETS_EAT_HEIGHT,
+} from "./LetsEatBadgeArtwork";
 
 type RouteLineProps = {
   route: ActiveRoute;
@@ -75,6 +81,14 @@ const BADGE_EXTENT = [
   (4 - BADGE_CIRCLE_CY) * BADGE_SCALE,
   (246 - BADGE_CIRCLE_CX) * BADGE_SCALE,
   BADGE_RADIUS_PX + SHADOW_STROKE_WIDTH,
+] as const;
+// The same for the "Let's eat!" badge, drawn at the same scale: its own
+// artwork, ring and all, with the extra line of text below the ring.
+const LETS_EAT_BADGE_EXTENT = [
+  -LETS_EAT_CIRCLE_CX * BADGE_SCALE,
+  -LETS_EAT_CIRCLE_CY * BADGE_SCALE,
+  (LETS_EAT_WIDTH - LETS_EAT_CIRCLE_CX) * BADGE_SCALE,
+  (LETS_EAT_HEIGHT - LETS_EAT_CIRCLE_CY) * BADGE_SCALE,
 ] as const;
 const BADGE_RING_STROKE_WIDTH = LINE_STROKE_WIDTH / BADGE_SCALE;
 const BADGE_RING_SHADOW_STROKE_WIDTH = SHADOW_STROKE_WIDTH / BADGE_SCALE;
@@ -147,6 +161,9 @@ export default function RouteLine({ route, fadeOut }: RouteLineProps) {
   // it covers the least of this route and the place's art.
   const { pins } = useDestinationPins();
   const destination = pins.find((p) => p.id === route.destinationId);
+  // The CMS's "Let's eat!" badge box swaps in that badge for this route.
+  const letsEat = destination?.letsEatBadge === true;
+  const badgeExtent = letsEat ? LETS_EAT_BADGE_EXTENT : BADGE_EXTENT;
   const { setLabelSide, labelSize } = useRoute();
   const debug = useDebugMode();
 
@@ -167,8 +184,8 @@ export default function RouteLine({ route, fadeOut }: RouteLineProps) {
     // as two corner points, not just the route's start.
     const [bx, by] = badgePoint;
     const badgeCorners: [number, number][] = [
-      [bx + BADGE_EXTENT[0], by + BADGE_EXTENT[1]],
-      [bx + BADGE_EXTENT[2], by + BADGE_EXTENT[3]],
+      [bx + badgeExtent[0], by + badgeExtent[1]],
+      [bx + badgeExtent[2], by + badgeExtent[3]],
     ];
     const fitWith = (side: LabelSide) =>
       fitTransform(
@@ -246,9 +263,10 @@ export default function RouteLine({ route, fadeOut }: RouteLineProps) {
     return { attr: line.map(([x, y]) => `${x},${y}`).join(" "), length };
   });
 
-  // A pin that sits on its origin (Welcome Cafe) has no line to draw: the
-  // route is still shown, as just its "you are here" badge, so the badge
-  // doesn't vanish while the resting one is hidden for the route.
+  // A pin that sits on its origin (Welcome Cafe) has no line to draw, and
+  // its own art covers the origin: no badge either, as the visitor is
+  // already there. The resting badge stays hidden for the route.
+  if (lines.length === 0) return null;
   const last = lines[lines.length - 1];
   let arrow: { x: number; y: number; angle: number } | null = null;
   if (hasArrow && last) {
@@ -434,36 +452,42 @@ export default function RouteLine({ route, fadeOut }: RouteLineProps) {
       </g>
       {badgePoint && (
         <g
-          transform={`translate(${badgePoint[0]}, ${badgePoint[1]}) scale(${BADGE_SCALE}) translate(${-BADGE_CIRCLE_CX}, ${-BADGE_CIRCLE_CY})`}
+          transform={`translate(${badgePoint[0]}, ${badgePoint[1]}) scale(${BADGE_SCALE}) translate(${letsEat ? -LETS_EAT_CIRCLE_CX : -BADGE_CIRCLE_CX}, ${letsEat ? -LETS_EAT_CIRCLE_CY : -BADGE_CIRCLE_CY})`}
           style={{
             opacity: badgeVisible ? 1 : 0,
             transition: "opacity 400ms ease",
           }}
         >
-          <YouAreHerePinArtwork />
-          <circle
-            cx={BADGE_CIRCLE_CX}
-            cy={BADGE_CIRCLE_CY}
-            r={BADGE_CIRCLE_RADIUS}
-            fill="none"
-            stroke="#152f3c"
-            strokeOpacity={0.35}
-            strokeWidth={BADGE_RING_SHADOW_STROKE_WIDTH}
-            strokeLinecap="round"
-            strokeDasharray={BADGE_RING_DASH_ARRAY}
-            filter={`url(#${BADGE_SKETCH_FILTER_ID})`}
-          />
-          <circle
-            cx={BADGE_CIRCLE_CX}
-            cy={BADGE_CIRCLE_CY}
-            r={BADGE_CIRCLE_RADIUS}
-            fill="none"
-            stroke="#fff"
-            strokeWidth={BADGE_RING_STROKE_WIDTH}
-            strokeLinecap="round"
-            strokeDasharray={BADGE_RING_DASH_ARRAY}
-            filter={`url(#${BADGE_SKETCH_FILTER_ID})`}
-          />
+          {letsEat ? (
+            <LetsEatBadgeArtwork />
+          ) : (
+            <>
+              <YouAreHerePinArtwork />
+              <circle
+                cx={BADGE_CIRCLE_CX}
+                cy={BADGE_CIRCLE_CY}
+                r={BADGE_CIRCLE_RADIUS}
+                fill="none"
+                stroke="#152f3c"
+                strokeOpacity={0.35}
+                strokeWidth={BADGE_RING_SHADOW_STROKE_WIDTH}
+                strokeLinecap="round"
+                strokeDasharray={BADGE_RING_DASH_ARRAY}
+                filter={`url(#${BADGE_SKETCH_FILTER_ID})`}
+              />
+              <circle
+                cx={BADGE_CIRCLE_CX}
+                cy={BADGE_CIRCLE_CY}
+                r={BADGE_CIRCLE_RADIUS}
+                fill="none"
+                stroke="#fff"
+                strokeWidth={BADGE_RING_STROKE_WIDTH}
+                strokeLinecap="round"
+                strokeDasharray={BADGE_RING_DASH_ARRAY}
+                filter={`url(#${BADGE_SKETCH_FILTER_ID})`}
+              />
+            </>
+          )}
         </g>
       )}
     </g>

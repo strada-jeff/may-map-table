@@ -65,6 +65,12 @@ type BasePin = {
    * better drive. Absent → the shortest route. See routing/planner.ts.
    */
   via?: Point[];
+  /**
+   * The CMS's "Let's eat!" badge box: directions to this pin mark the
+   * table with the "LET'S EAT!" variant of the "you are here" badge
+   * (LetsEatBadgeArtwork) in place of the usual one. Absent when unticked.
+   */
+  letsEatBadge?: true;
 };
 
 export type ModelHome = BasePin & {

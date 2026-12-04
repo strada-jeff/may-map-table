@@ -227,6 +227,9 @@ function maytable_pin( WP_Post $post ): array {
 	$via = maytable_points( (string) get_field( 'route_via', $post ) );
 	if ( $via ) $pin['via'] = $via;
 
+	// BasePin.letsEatBadge in pins.ts: only sent when ticked.
+	if ( get_field( 'lets_eat_badge', $post ) ) $pin['letsEatBadge'] = true;
+
 	return $pin;
 }
 
