@@ -74,7 +74,7 @@ type BasePin = {
   /**
    * Tap areas drawn on the CMS's map field: closed polygons in artwork px,
    * invisible on the table, where a tap opens this pin's details like its
-   * marker does (useMapTargetTap). Absent when none are drawn.
+   * marker does (TapAreas). Absent when none are drawn.
    */
   tapArea?: Point[][];
 };

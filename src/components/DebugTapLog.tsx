@@ -4,7 +4,6 @@ import { useMapControls } from "../hooks/MapControlsContext";
 import type { Transform } from "../hooks/mapTransform";
 import { useTouchSettings } from "../hooks/touchSettings";
 import { onGesture, type GestureEntry } from "../hooks/gestureLog";
-import { mapTargetAt, useTappablePins } from "../hooks/useMapTargetTap";
 
 const MAX_ROWS = 18;
 /** How long after a pointerup to check whether the pin's details opened. */
@@ -37,14 +36,14 @@ type Down = {
   t: number;
   transform: Transform;
   pinId: string | null;
-  /** How the contact reached the pin: its marker, its art, or a tap area drawn for it. */
+  /** How the contact reached the pin: its marker, or a tap area drawn for it. */
   label: string;
   pointerType: string;
 };
 
 /**
  * `?debug=touch` log of every contact on the map: which pin it landed on
- * (its marker, its art or a tap area, as useMapTargetTap sees them, or
+ * (its marker or a tap area drawn for it, or
  * bare map), its numbers, what usePinClick's rules make of them, and
  * whether the pin's details actually opened. Mirrors those rules rather
  * than hooking into them, so the app's tap path runs exactly as it does
@@ -61,8 +60,6 @@ export default function DebugTapLog() {
   // effect (which would drop contacts in flight and restart `seq`).
   const pinTap = useTouchSettings().pinTap;
   const pinTapRef = useRef(pinTap);
-  const tappable = useTappablePins();
-  const tappableRef = useRef(tappable);
 
   useEffect(() => {
     activePinRef.current = activePinId;
@@ -70,8 +67,7 @@ export default function DebugTapLog() {
 
   useEffect(() => {
     pinTapRef.current = pinTap;
-    tappableRef.current = tappable;
-  }, [pinTap, tappable]);
+  }, [pinTap]);
 
   useEffect(() => {
     const wrapper = controls.wrapper;
@@ -81,17 +77,8 @@ export default function DebugTapLog() {
 
     const onDown = (e: PointerEvent) => {
       const pin = (e.target as Element).closest<HTMLElement>("[data-pin-id]");
-      let pinId = pin?.dataset.pinId ?? null;
-      let label = pinId ?? "map";
-      if (!pinId) {
-        const point = controls.clientToContent(e.clientX, e.clientY);
-        const tolerance = pinTapRef.current.artTolerancePx / controls.state.scale;
-        const target = mapTargetAt(tappableRef.current, [point.x, point.y], tolerance);
-        if (target) {
-          pinId = target.pin.id;
-          label = `${target.via === "artwork" ? "art" : "area"}: ${pinId}`;
-        }
-      }
+      const pinId = pin?.dataset.pinId ?? null;
+      const label = !pinId ? "map" : pin!.hasAttribute("data-tap-area") ? `area: ${pinId}` : pinId;
       downs.set(e.pointerId, {
         x: e.clientX,
         y: e.clientY,

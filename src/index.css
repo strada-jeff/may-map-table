@@ -184,6 +184,29 @@ body {
   background: rgb(0 0 0 / 0.08);
 }
 
+/* Tap areas drawn in the CMS (TapAreas): invisible but tappable, the SVG
+   itself letting taps through around them. */
+.tap-area polygon {
+  fill: transparent;
+  pointer-events: all;
+}
+
+.tap-area-hidden polygon {
+  pointer-events: none;
+}
+
+.debug-hitboxes .tap-area polygon {
+  fill: rgb(224 122 31 / 0.25);
+  stroke: #e07a1f;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.debug-hitboxes .tap-area-hidden polygon {
+  fill: rgb(0 0 0 / 0.08);
+  stroke: #888;
+}
+
 /* ?debug=touch sliders, sized for a finger on the 4K table — the native
    range input is ~16px tall. */
 .debug-touch-slider-input {

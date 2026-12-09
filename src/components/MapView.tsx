@@ -2,7 +2,6 @@ import { useCallback, useRef } from "react";
 import { CONFIG } from "../config";
 import { useMapControls } from "../hooks/MapControlsContext";
 import { useMapGestures } from "../hooks/useMapGestures";
-import { useMapTargetTap } from "../hooks/useMapTargetTap";
 import { debugAvailable, useDebugMode } from "../hooks/useDebugMode";
 import { useLottieMotionPause } from "../hooks/lottiePlayback";
 import { useMapMovingLayers } from "../hooks/useMapMovingLayers";
@@ -10,7 +9,6 @@ import ArtworkTiles from "./ArtworkTiles";
 import DebugNetworkOverlay from "./DebugNetworkOverlay";
 import { DebugCoordsMarkers, DebugCoordsPanel } from "./DebugCoords";
 import DebugTapLog from "./DebugTapLog";
-import DebugTapTargets from "./DebugTapTargets";
 import DebugTouchSettings from "./DebugTouchSettings";
 import DebugLottie from "./DebugLottie";
 import DebugSwitcher from "./DebugSwitcher";
@@ -19,6 +17,7 @@ import YouAreHereMarker from "./YouAreHereMarker";
 import DestinationMarkers from "./DestinationMarkers";
 import LottieMarkers from "./LottieMarkers";
 import RouteSvgLayer from "./RouteSvgLayer";
+import TapAreas from "./TapAreas";
 import FilterEffects from "./FilterEffects";
 import DetailsMapEffect from "./DetailsMapEffect";
 import InitialViewEffect from "./InitialViewEffect";
@@ -60,8 +59,6 @@ function MapView({ rotated }: { rotated: boolean }) {
     [controls],
   );
   useMapGestures(wrapperRef);
-  // Taps on a pin's art open its details, like its marker.
-  const targetTap = useMapTargetTap();
   const debug = useDebugMode();
   useLottieMotionPause();
   useMapMovingLayers(wrapperRef);
@@ -71,7 +68,6 @@ function MapView({ rotated }: { rotated: boolean }) {
       <div
         ref={attachWrapper}
         className={`map-viewport relative z-40 h-full w-full touch-none select-none overflow-hidden bg-[#f2f0ee] ${debug.mode === "touch" ? "debug-hitboxes" : ""}`}
-        {...targetTap}
       >
         <div
           ref={sceneRef}
@@ -81,6 +77,8 @@ function MapView({ rotated }: { rotated: boolean }) {
           <ArtworkTiles />
           {/* Scenery stands in for tile art, so it sits with the tiles: under the pins. */}
           <LottieMarkers />
+          {/* Under the markers: a marker over a tap area takes the tap. */}
+          <TapAreas />
           <YouAreHereMarker />
           <DestinationMarkers />
           <svg
@@ -90,7 +88,6 @@ function MapView({ rotated }: { rotated: boolean }) {
             <RouteSvgLayer />
             {debug.networkVisible && <DebugNetworkOverlay />}
             {debug.mode === "points" && <DebugCoordsMarkers />}
-            {debug.mode === "touch" && <DebugTapTargets />}
           </svg>
         </div>
       </div>
