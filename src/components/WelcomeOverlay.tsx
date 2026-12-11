@@ -1,9 +1,9 @@
 import { useState } from "react";
-import exploreArt from "../assets/explore-mayfair/explore.svg";
-import mayfairArt from "../assets/explore-mayfair/mayfair.svg";
-import pinArt from "../assets/explore-mayfair/pin.svg";
+import { MODEL_HOMES_CATEGORY_ID, type Category } from "../types/pins";
+import ExploreMayfairLogo from "./ExploreMayfairLogo";
 import TextIconCta from "./TextIconCta";
 import ExploreCta from "./ExploreCta";
+import { ModelHomeFilterGroups, ViewModelHomesButton } from "./ModelHomeFilters";
 import { useCategories } from "../hooks/useCategories";
 import { useFilter } from "../hooks/FilterContext";
 import { useWelcome } from "../hooks/WelcomeContext";
@@ -17,7 +17,7 @@ const stopBubble = (e: { stopPropagation: () => void }) => e.stopPropagation();
 export default function WelcomeOverlay() {
   const { isIdle, dismiss, explore } = useWelcome();
   const categories = useCategories();
-  const { setActiveCategoryId } = useFilter();
+  const { setActiveCategoryId, modelHomeFilters, setModelHomeFilters } = useFilter();
   const { setOpen: setDrawerOpen } = useDrawer();
   // Set by whichever button dismissed the overlay. The logo only zooms up
   // toward the viewer on the way out via "view the map"; it has no
@@ -25,10 +25,28 @@ export default function WelcomeOverlay() {
   // returns.
   const [exitByExplore, setExitByExplore] = useState(false);
   const logoZooming = exitByExplore && !isIdle;
+  // The band's ticks are a draft that "view model homes" applies; each
+  // return of the screen starts it from the filters in force (cleared by
+  // the idle reset).
+  const [filterDraft, setFilterDraft] = useState(modelHomeFilters);
+  const [wasIdle, setWasIdle] = useState(isIdle);
+  if (isIdle !== wasIdle) {
+    setWasIdle(isIdle);
+    if (isIdle) setFilterDraft(modelHomeFilters);
+  }
+
+  const viewCategory = (categoryId: Category["id"]) => {
+    setExitByExplore(false);
+    setActiveCategoryId(categoryId);
+    // Open the drawer alongside the filter (same batch), so the
+    // category fit in FilterEffects frames pins clear of it.
+    setDrawerOpen(true);
+    dismiss();
+  };
 
   return (
     <div
-      className={`absolute inset-0 z-50 flex flex-col overflow-hidden items-center bg-mayfair-navy/92 px-6 pt-[440px] text-center transition-opacity duration-700 ${
+      className={`absolute inset-0 z-50 flex flex-col overflow-hidden items-center bg-mayfair-navy/92 px-6 pt-[199px] text-center transition-opacity duration-700 ${
         isIdle ? "opacity-100" : "pointer-events-none opacity-0"
       }`}
       onPointerDown={stopBubble}
@@ -36,51 +54,51 @@ export default function WelcomeOverlay() {
       onWheel={stopBubble}
       onKeyDown={stopBubble}
     >
-      {/* Figma's "Explore Mayfair logo" group, its three parts placed as laid out there. */}
-      <div
-        role="img"
-        aria-label="Explore Mayfair"
-        className={`welcome-logo relative h-[779.12px] w-[1147.54px] shrink-0 ${
-          logoZooming ? "scale-250 transition-transform duration-700 ease-in" : ""
-        }`}
-      >
-        <img
-          src={mayfairArt}
-          alt=""
-          className="welcome-logo-mayfair absolute top-[178.77px] left-0 h-[371.1px] w-[1147.54px]"
+      <ExploreMayfairLogo
+        play={isIdle}
+        className={logoZooming ? "scale-250 transition-transform duration-700 ease-in" : ""}
+      />
+
+      {/* Figma Map_start's "model homes" band (2681:13906): the model home
+          filters between two rules, with model homes' own CTA. The CTA is
+          centered on the band, the filters hang from its top, their
+          choices wrapping within their columns (the band grows if the CMS
+          has more than two rows' worth). */}
+      <div className="welcome-model-homes mt-[125px] flex min-h-[260px] w-[2202px] shrink-0 items-center border-y-[1.5px] border-mayfair-blue pl-[43px] pr-[50px]">
+        <ModelHomeFilterGroups
+          selection={filterDraft}
+          onChange={setFilterDraft}
+          layout="wrap"
+          className="flex flex-1 self-start"
+          closeToClassName="w-[783px] pt-[47.5px] pr-[57px] pb-[56px]"
+          priceClassName="flex-1 pt-[47.5px] pr-[48px] pb-[56px]"
         />
-        <img
-          src={exploreArt}
-          alt=""
-          className="welcome-logo-explore absolute top-0 left-[369.61px] h-[245.91px] w-[408.9px]"
-        />
-        <img
-          src={pinArt}
-          alt=""
-          className="welcome-logo-pin absolute top-[513.86px] left-[454.84px] h-[265.27px] w-[237.83px]"
+        <ViewModelHomesButton
+          onClick={() => {
+            setModelHomeFilters(filterDraft);
+            viewCategory(MODEL_HOMES_CATEGORY_ID);
+          }}
         />
       </div>
 
-      <div className="mt-[115px] flex flex-wrap items-center justify-center gap-[30px]">
-        {categories.map((category) => (
-          <TextIconCta
-            key={category.id}
-            text={category.label}
-            icon={category.icon}
-            color={category.color}
-            onClick={() => {
-              setExitByExplore(false);
-              setActiveCategoryId(category.id);
-              // Open the drawer alongside the filter (same batch), so the
-              // category fit in FilterEffects frames pins clear of it.
-              setDrawerOpen(true);
-              dismiss();
-            }}
-          />
-        ))}
+      {/* The other categories, as wide together as the band's contents,
+          each growing from its own width. */}
+      <div className="welcome-categories mt-[58px] flex w-[2109px] shrink-0 gap-[24px]">
+        {categories
+          .filter((category) => category.id !== MODEL_HOMES_CATEGORY_ID)
+          .map((category) => (
+            <TextIconCta
+              key={category.id}
+              text={`view ${category.label.replace(/^See /i, "")}`}
+              icon={category.icon}
+              color={category.color}
+              onClick={() => viewCategory(category.id)}
+              className="grow"
+            />
+          ))}
       </div>
 
-      <div className="mt-[164px]">
+      <div className="mt-[172px]">
         <ExploreCta
           onClick={() => {
             setExitByExplore(true);

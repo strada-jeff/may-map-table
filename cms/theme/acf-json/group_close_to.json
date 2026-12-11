@@ -1,0 +1,34 @@
+{
+    "key": "group_close_to",
+    "title": "Close To",
+    "fields": [
+        {
+            "key": "field_close_to_order",
+            "label": "Order",
+            "name": "order",
+            "type": "number",
+            "instructions": "Where this choice sits in the kiosk's \"I want to be close to\" filter, lowest first.",
+            "required": 0,
+            "default_value": 0,
+            "step": 1
+        }
+    ],
+    "location": [
+        [
+            {
+                "param": "taxonomy",
+                "operator": "==",
+                "value": "close_to"
+            }
+        ]
+    ],
+    "menu_order": 0,
+    "position": "normal",
+    "style": "default",
+    "label_placement": "top",
+    "instruction_placement": "label",
+    "active": true,
+    "description": "",
+    "show_in_rest": 0,
+    "modified": 1796846721
+}

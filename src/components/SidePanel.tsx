@@ -4,6 +4,7 @@ import { useCopy } from "../hooks/useCopy";
 import rotateViewRing from "../assets/icons/rotate-view-ring.svg";
 import RotateArrowsIcon from "./RotateArrowsIcon";
 import HelpLegend from "./HelpLegend";
+import ModelHomeFilters from "./ModelHomeFilters";
 import RoundCloseButton from "./RoundCloseButton";
 import { useSideModal, type SideModalKey } from "../hooks/SideModalContext";
 import { useRotation } from "../hooks/RotationContext";
@@ -20,8 +21,11 @@ const QR_SIZE_PX = 517;
  * is a confirm step for RotateControl — its CTA is what actually calls
  * RotationContext's `toggle`, not the corner button itself.
  *
+ * Model home filters (ModelHomeFilters) opens from the drawer's link under
+ * its chips while the model homes filter is on.
+ *
  * Each closes from a RoundCloseButton under its content (Figma help_alt,
- * interest list, rotate_view), not a corner ×.
+ * interest list, rotate_view, edit_filters), not a corner ×.
  */
 export default function SidePanel() {
   const { activeModal, close } = useSideModal();
@@ -84,6 +88,8 @@ export default function SidePanel() {
 
           <RoundCloseButton onClose={close} className="mt-[151px]" />
         </>
+      ) : lastModal === "modelHomeFilters" ? (
+        <ModelHomeFilters open={activeModal === "modelHomeFilters"} onClose={close} />
       ) : (
         <HelpLegend onClose={close} />
       )}

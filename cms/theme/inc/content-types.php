@@ -63,6 +63,19 @@ add_action( 'init', function () {
 		'hierarchical'      => false,
 		'meta_box_cb'       => false,
 	] );
+
+	// The model home filters' "I want to be close to" choices, ticked on
+	// each model home. A shared list like neighborhoods, ordered by its
+	// terms' Order field (group_close_to.json).
+	register_taxonomy( 'close_to', [ 'model_home' ], [
+		'labels'            => maytable_labels( 'Close To', 'Close To' ),
+		'public'            => false,
+		'show_ui'           => true,
+		'show_in_rest'      => false,
+		'show_admin_column' => true,
+		'hierarchical'      => false,
+		'meta_box_cb'       => false,
+	] );
 } );
 
 /** Keeps "model-homes" out of a location's Category choices. */
@@ -102,3 +115,60 @@ function maytable_labels( string $singular, string $plural ): array {
 		'menu_name'     => $plural,
 	];
 }
+
+/**
+ * Model Homes list: Builder and Price columns after the title. Builder links
+ * to the builder's edit screen. Price shows each home's Price value and the
+ * price band(s) it falls in (Kiosk Settings), so a home the kiosk's price
+ * filter will never find stands out; sortable by price.
+ */
+add_filter( 'manage_model_home_posts_columns', function ( array $columns ): array {
+	$out = [];
+	foreach ( $columns as $key => $label ) {
+		$out[ $key ] = $label;
+		if ( $key === 'title' ) $out += [ 'maytable_builder' => 'Builder', 'maytable_price' => 'Price' ];
+	}
+	return $out;
+} );
+
+add_action( 'manage_model_home_posts_custom_column', function ( string $column, int $post_id ) {
+	if ( $column === 'maytable_builder' ) {
+		$builder = get_field( 'builder', $post_id );
+		$builder = $builder ? get_post( $builder ) : null;
+		if ( ! $builder ) {
+			echo '<span style="color:#b32d2e">No builder</span>';
+			return;
+		}
+		$edit = get_edit_post_link( $builder );
+		echo $edit
+			? '<a href="' . esc_url( $edit ) . '">' . esc_html( get_the_title( $builder ) ) . '</a>'
+			: esc_html( get_the_title( $builder ) );
+		return;
+	}
+	if ( $column !== 'maytable_price' ) return;
+	$value = get_field( 'price_value', $post_id );
+	if ( in_array( $value, [ null, '', false ], true ) ) {
+		echo '—';
+		return;
+	}
+	echo esc_html( '$' . number_format( (float) $value ) );
+
+	static $bands = null;
+	$bands ??= maytable_model_home_filters()['priceBands'];
+	if ( ! $bands ) return;
+	$labels = array_column( array_filter( $bands, fn ( $band ) => (float) $value >= $band['min']
+		&& ( ! isset( $band['max'] ) || (float) $value <= $band['max'] ) ), 'label' );
+	echo '<br><span style="color:' . ( $labels ? '#646970' : '#b32d2e' ) . '">'
+		. esc_html( $labels ? implode( ', ', $labels ) : 'No price band' ) . '</span>';
+}, 10, 2 );
+
+add_filter( 'manage_edit-model_home_sortable_columns', function ( array $columns ): array {
+	$columns['maytable_price'] = 'maytable_price';
+	return $columns;
+} );
+
+add_action( 'pre_get_posts', function ( WP_Query $query ) {
+	if ( ! is_admin() || ! $query->is_main_query() || $query->get( 'orderby' ) !== 'maytable_price' ) return;
+	$query->set( 'meta_key', 'price_value' );
+	$query->set( 'orderby', 'meta_value_num' );
+} );

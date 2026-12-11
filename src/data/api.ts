@@ -1,4 +1,4 @@
-import type { Builder, Category, Location, ModelHome } from "../types/pins";
+import type { Builder, Category, Location, ModelHome, ModelHomeFilterOptions } from "../types/pins";
 import type { LottieMarkerConfig } from "../types/lottie";
 import { contentSchema, type Content, type Copy } from "./schema";
 import snapshotData from "./content.json";
@@ -107,6 +107,10 @@ export async function getModelHomes(): Promise<ModelHome[]> {
 
 export async function getLocations(): Promise<Location[]> {
   return (await getContent()).locations;
+}
+
+export async function getModelHomeFilterOptions(): Promise<ModelHomeFilterOptions> {
+  return (await getContent()).modelHomeFilters ?? { closeTo: [], priceBands: [] };
 }
 
 export async function getCopy(): Promise<Copy> {

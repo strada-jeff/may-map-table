@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 
-export type SideModalKey = "signup" | "help" | "rotate";
+export type SideModalKey = "signup" | "help" | "rotate" | "modelHomeFilters";
 
 type SideModalContextValue = {
   /** null means no side modal is open. */

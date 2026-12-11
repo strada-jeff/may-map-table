@@ -184,6 +184,12 @@ body {
   background: rgb(0 0 0 / 0.08);
 }
 
+/* ExploreMayfairLogo: each MAYFAIR letter pops from its own center. */
+.explore-mayfair-logo-mayfair path {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
 /* Tap areas drawn in the CMS (TapAreas): invisible but tappable, the SVG
    itself letting taps through around them. */
 .tap-area polygon {

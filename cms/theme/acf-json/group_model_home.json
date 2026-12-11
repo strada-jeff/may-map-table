@@ -42,6 +42,22 @@
             "multiple": 0
         },
         {
+            "key": "field_model_home_close_to",
+            "label": "Close to",
+            "name": "close_to",
+            "type": "taxonomy",
+            "instructions": "What the kiosk's \"I want to be close to\" filter finds this home under. The choices are the Close To list.",
+            "required": 0,
+            "taxonomy": "close_to",
+            "field_type": "checkbox",
+            "return_format": "id",
+            "add_term": 0,
+            "save_terms": 1,
+            "load_terms": 1,
+            "allow_null": 0,
+            "multiple": 0
+        },
+        {
             "key": "field_model_home_square_footage",
             "label": "Square footage",
             "name": "square_footage",
@@ -229,5 +245,5 @@
     "hide_on_screen": "",
     "active": true,
     "description": "",
-    "modified": 1795642792
+    "modified": 1796846721
 }

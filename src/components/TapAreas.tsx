@@ -1,5 +1,5 @@
 import { CONFIG } from "../config";
-import { useFilter } from "../hooks/FilterContext";
+import { usePinVisible } from "../hooks/usePinVisible";
 import { useRoute } from "../hooks/RouteContext";
 import { useDestinationPins } from "../hooks/useDestinationPins";
 import { usePinClick } from "../hooks/usePinClick";
@@ -17,12 +17,12 @@ import type { DestinationPin } from "../types/pins";
  * Rendered under the markers, so a marker over an area takes the tap.
  * Largest pins first, so where areas overlap (a stall on a market) the
  * smaller one sits on top and takes it. Follows the markers' visibility
- * (DestinationMarkers): hidden by the category filter and while directions
+ * (DestinationMarkers): hidden by the filters and while directions
  * show. ?debug=touch fills them in (index.css).
  */
 export default function TapAreas() {
   const { pins } = useDestinationPins();
-  const { activeCategoryId } = useFilter();
+  const pinVisible = usePinVisible();
   const { displayedRoute, exiting } = useRoute();
   const routeShowing = displayedRoute !== null && !exiting;
 
@@ -41,7 +41,7 @@ export default function TapAreas() {
         <TapArea
           key={pin.id}
           pin={pin}
-          visible={!routeShowing && (activeCategoryId === null || pin.categoryId === activeCategoryId)}
+          visible={!routeShowing && pinVisible(pin)}
         />
       ))}
     </svg>

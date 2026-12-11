@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Builder, Category, Location, ModelHome, NumberRange } from "../types/pins";
+import type { Builder, Category, Location, ModelHome, ModelHomeFilterOptions, NumberRange } from "../types/pins";
 
 // Runtime checks for what the CMS sends, each annotated with its type in
 // types/pins.ts so the two can't drift: pins.ts stays the source of truth,
@@ -51,6 +51,13 @@ const modelHome: z.ZodType<ModelHome> = z.object({
   priceText: z.string(),
   priceValue: z.number(),
   hours: z.string(),
+  closeTo: z.array(z.string()).optional(),
+});
+
+const filterChoice = { id: z.string(), label: z.string() };
+const modelHomeFilterOptions: z.ZodType<ModelHomeFilterOptions> = z.object({
+  closeTo: z.array(z.object(filterChoice)),
+  priceBands: z.array(z.object({ ...filterChoice, min: z.number(), max: z.number().optional() })),
 });
 
 const location: z.ZodType<Location> = z.object({
@@ -70,6 +77,8 @@ export const contentSchema = z.object({
   builders: z.array(builder),
   modelHomes: z.array(modelHome),
   locations: z.array(location),
+  /** Optional: a snapshot or cached copy from before the filters had them. */
+  modelHomeFilters: modelHomeFilterOptions.optional(),
   copy: z.object({
     help: z.object({ heading: z.string(), body: z.string() }),
     signup: z.object({ heading: z.string(), qrValue: z.string() }),

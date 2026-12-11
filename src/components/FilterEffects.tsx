@@ -3,9 +3,11 @@ import { useMapControls } from "../hooks/MapControlsContext";
 import { CONFIG } from "../config";
 import { fitTransform, tweenTransform, uiFitInsets, zoomToScale } from "../hooks/mapTransform";
 import { useFilter } from "../hooks/FilterContext";
+import { usePinVisible } from "../hooks/usePinVisible";
 import { useDestinationPins } from "../hooks/useDestinationPins";
 import { useDrawer } from "../hooks/DrawerContext";
 import { markerBox } from "./markerBoxes";
+import { MODEL_HOMES_CATEGORY_ID } from "../types/pins";
 
 /**
  * Fits the viewport to whichever pins the active filter leaves visible, so
@@ -16,26 +18,34 @@ import { markerBox } from "./markerBoxes";
  */
 export default function FilterEffects() {
   const controls = useMapControls();
-  const { activeCategoryId } = useFilter();
+  const { activeCategoryId, modelHomeFilters } = useFilter();
+  const pinVisible = usePinVisible();
   const { pins } = useDestinationPins();
   const { open: drawerOpen } = useDrawer();
   // Skips the initial mount (activeCategoryId starts null with nothing to
   // react to) and ignores pins arriving asynchronously on their own — only
   // an actual filter change should trigger the fly.
-  const previousCategoryId = useRef(activeCategoryId);
+  // The model home filters count as a change too (applying them refits to
+  // the homes they leave); an idle reset clearing them while another
+  // category shows doesn't move anything, as nothing visible changed.
+  const filterKey = `${activeCategoryId}|${
+    activeCategoryId === MODEL_HOMES_CATEGORY_ID
+      ? [...modelHomeFilters.closeTo, "|", ...modelHomeFilters.priceBands].join(",")
+      : ""
+  }`;
+  const previousFilterKey = useRef(filterKey);
   const isFirstRun = useRef(true);
 
   useEffect(() => {
     if (isFirstRun.current) {
       isFirstRun.current = false;
-      previousCategoryId.current = activeCategoryId;
+      previousFilterKey.current = filterKey;
       return;
     }
-    if (activeCategoryId === previousCategoryId.current) return;
-    previousCategoryId.current = activeCategoryId;
+    if (filterKey === previousFilterKey.current) return;
+    previousFilterKey.current = filterKey;
 
-    const visible =
-      activeCategoryId === null ? pins : pins.filter((pin) => pin.categoryId === activeCategoryId);
+    const visible = pins.filter(pinVisible);
     if (visible.length === 0) return;
 
     const wrapper = controls.wrapper;
@@ -54,7 +64,7 @@ export default function FilterEffects() {
     tweenTransform(controls, target);
     // Not drawerOpen: opening/closing the drawer alone shouldn't refit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeCategoryId, pins, controls]);
+  }, [filterKey, pins, controls]);
 
   return null;
 }
