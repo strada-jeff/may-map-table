@@ -74,15 +74,6 @@ const GROUPS: { title: string; fields: Field[] }[] = [
         help: "A tap is rejected if the zoom changed by more than this during it (0.01 = 1%).",
         ...pinTap("maxScaleChange"),
       },
-      {
-        label: "Art tolerance",
-        min: 0,
-        max: 40,
-        step: 2,
-        unit: "px",
-        help: "A tap this close to a pin's painted art (or a tap area drawn in the CMS) still opens it.",
-        ...pinTap("artTolerancePx"),
-      },
     ],
   },
   {

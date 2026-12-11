@@ -35,6 +35,7 @@ function maytable_content(): array {
 		'builders'   => $builders_out,
 		'modelHomes' => maytable_sort_model_homes( array_map( 'maytable_model_home', $model_homes ), $builders_out ),
 		'locations'  => array_map( 'maytable_location', $locations ),
+		'modelHomeFilters' => maytable_model_home_filters(),
 		'copy'       => [
 			'help'   => [
 				'heading' => (string) get_field( 'help_heading', 'option' ),
@@ -140,8 +141,41 @@ function maytable_model_home( WP_Post $post ): array {
 	if ( ! in_array( $stories, [ null, '', false ], true ) ) $home['stories'] = (float) $stories;
 	$neighborhood = maytable_neighborhood( $post );
 	if ( $neighborhood !== '' ) $home['neighborhood'] = $neighborhood;
+	// ModelHome.closeTo in pins.ts: the Close To terms ticked, left off when none.
+	$close_to = wp_get_post_terms( $post->ID, 'close_to', [ 'fields' => 'slugs' ] );
+	if ( ! is_wp_error( $close_to ) && $close_to ) $home['closeTo'] = array_values( $close_to );
 
 	return $home;
+}
+
+/**
+ * The model home filters' choices (ModelHomeFilterOptions in pins.ts): the
+ * Close To list in its Order, and Kiosk Settings' price bands in theirs.
+ * A band without a label or Min is left out; Max is left off when blank
+ * (no upper limit).
+ */
+function maytable_model_home_filters(): array {
+	$terms = get_terms( [ 'taxonomy' => 'close_to', 'hide_empty' => false ] );
+	$close_to = is_wp_error( $terms ) ? [] : array_map( fn ( WP_Term $term ) => [
+		'order' => (int) get_field( 'order', $term ),
+		'id'    => $term->slug,
+		'label' => maytable_term_name( $term ),
+	], $terms );
+	usort( $close_to, fn ( $a, $b ) => [ $a['order'], $a['label'] ] <=> [ $b['order'], $b['label'] ] );
+
+	$bands = [];
+	foreach ( get_field( 'price_bands', 'option' ) ?: [] as $i => $row ) {
+		$label = trim( (string) ( $row['label'] ?? '' ) );
+		if ( $label === '' || in_array( $row['min'] ?? null, [ null, '' ], true ) ) continue;
+		$band = [ 'id' => 'band-' . ( $i + 1 ), 'label' => $label, 'min' => (float) $row['min'] ];
+		if ( ! in_array( $row['max'] ?? null, [ null, '' ], true ) ) $band['max'] = (float) $row['max'];
+		$bands[] = $band;
+	}
+
+	return [
+		'closeTo'    => array_map( fn ( $choice ) => [ 'id' => $choice['id'], 'label' => $choice['label'] ], $close_to ),
+		'priceBands' => $bands,
+	];
 }
 
 function maytable_location( WP_Post $post ): array {
@@ -166,7 +200,12 @@ function maytable_location( WP_Post $post ): array {
 /** The pin's term from the shared Neighborhoods list, or '' when none is picked. */
 function maytable_neighborhood( WP_Post $post ): string {
 	$term = get_field( 'neighborhood', $post );
-	return $term instanceof WP_Term ? $term->name : '';
+	return $term instanceof WP_Term ? maytable_term_name( $term ) : '';
+}
+
+/** A term's name as typed: WordPress stores it HTML-escaped ("Parks &amp; Trails"). */
+function maytable_term_name( WP_Term $term ): string {
+	return html_entity_decode( $term->name, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 }
 
 /**

@@ -34,6 +34,7 @@ function maytable_issue_types(): array {
 		'no-hours'       => [ 'warning', 'No hours' ],
 		'no-collection'  => [ 'warning', 'No collection' ],
 		'no-neighborhood' => [ 'warning', 'No neighborhood' ],
+		'no-price-band'  => [ 'warning', "Price value isn't in any price band (the price filter never finds it)" ],
 		'overlap'        => [ 'warning', 'Icons overlap on the map' ],
 		'no-trail'       => [ 'warning', 'Set to show a trail, but none is drawn (shows directions)' ],
 		'short-tap-area' => [ 'warning', 'A tap area has fewer than 3 points (left out)' ],
@@ -85,6 +86,7 @@ function maytable_content_issues( int $include_post_id = 0 ): array {
 		foreach ( $posts as $post ) $pins[] = [ 'post' => $post, 'pin' => $shape( $post ) ];
 	}
 
+	$bands = maytable_model_home_filters()['priceBands'];
 	foreach ( $pins as [ 'post' => $post, 'pin' => $pin ] ) {
 		$name = $pin['name'] ?? $pin['title'];
 		$edit = maytable_edit_link( $post->ID );
@@ -118,6 +120,9 @@ function maytable_content_issues( int $include_post_id = 0 ): array {
 			if ( $pin['hours'] === '' ) $flag( 'no-hours' );
 			if ( $pin['collection'] === '' ) $flag( 'no-collection' );
 			if ( ! isset( $pin['neighborhood'] ) ) $flag( 'no-neighborhood' );
+			// Only once bands exist: with none, the kiosk has no price filter.
+			$in_band = fn ( $band ) => $pin['priceValue'] >= $band['min'] && ( ! isset( $band['max'] ) || $pin['priceValue'] <= $band['max'] );
+			if ( $bands && ! array_filter( $bands, $in_band ) ) $flag( 'no-price-band', '$' . number_format( $pin['priceValue'] ) );
 			$text = [ $pin['name'], $pin['collection'], $pin['hours'], $pin['priceText'], $pin['address'] ];
 		} else {
 			if ( $pin['categoryId'] === '' ) $flag( 'no-category' );

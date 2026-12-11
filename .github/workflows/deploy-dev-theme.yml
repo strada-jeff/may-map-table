@@ -1,0 +1,35 @@
+# Deploys cms/theme/ to wp-content/themes/maytable/ on the maytabledev WP Engine
+# install, the development copy of maytable. Same as deploy-theme.yml, but runs
+# from the dev branch (or by hand from the Actions tab, for any branch).
+# Secret: WPE_SSHG_KEY_PRIVATE (shared with the other deploy workflows).
+name: Deploy theme (dev)
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - "cms/theme/**"
+      - ".github/workflows/deploy-dev-theme.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-dev-theme
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # No --delete, as in deploy-theme.yml: files in the repo win, but nothing
+      # written on the server (e.g. ACF JSON saved from the dev admin) is wiped.
+      - name: Deploy to WP Engine (dev)
+        uses: wpengine/github-action-wpe-site-deploy@v3
+        with:
+          WPE_SSHG_KEY_PRIVATE: ${{ secrets.WPE_SSHG_KEY_PRIVATE }}
+          WPE_ENV: maytabledev
+          SRC_PATH: "cms/theme/"
+          REMOTE_PATH: "wp-content/themes/maytable/"
+          FLAGS: "-azvr --inplace --exclude=.*"
+          CACHE_CLEAR: TRUE

@@ -11,6 +11,10 @@ const COMP_HEIGHT = 371;
 const CENTER_X = 199.4;
 const CENTER_Y = 188.2;
 const BUTTON_SIZE = 299;
+// The label's cap top in the comp (Figma "CTA - view all", 2394:4242: 113px
+// into its 368x339 frame, plus build-lottie's 16px pad). Live text rather
+// than part of the animation, so it can change without a re-export.
+const LABEL_TOP = 129;
 
 type ExploreCtaProps = {
   onClick: () => void;
@@ -26,7 +30,7 @@ export default function ExploreCta({ onClick, visible }: ExploreCtaProps) {
   return (
     <button
       type="button"
-      aria-label="View the map"
+      aria-label="View all"
       {...tap}
       className="explore-cta relative"
       style={{ width: BUTTON_SIZE, height: BUTTON_SIZE }}
@@ -41,6 +45,14 @@ export default function ExploreCta({ onClick, visible }: ExploreCtaProps) {
           height: COMP_HEIGHT,
         }}
       />
+      <span
+        className="explore-cta-label pointer-events-none absolute inset-x-0 font-vision text-[42px] font-extrabold uppercase leading-[46px] tracking-[4.2px] text-white [text-box:trim-both_cap_alphabetic]"
+        style={{ top: BUTTON_SIZE / 2 - CENTER_Y + LABEL_TOP }}
+      >
+        view
+        <br />
+        all
+      </span>
     </button>
   );
 }

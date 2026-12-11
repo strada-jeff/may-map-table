@@ -74,7 +74,7 @@ type BasePin = {
   /**
    * Tap areas drawn on the CMS's map field: closed polygons in artwork px,
    * invisible on the table, where a tap opens this pin's details like its
-   * marker does (useMapTargetTap). Absent when none are drawn.
+   * marker does (TapAreas). Absent when none are drawn.
    */
   tapArea?: Point[][];
 };
@@ -94,7 +94,18 @@ export type ModelHome = BasePin & {
   priceText: string;
   priceValue: number;
   hours: string;
+  /** Ids of the CMS's Close To choices ticked for this home; left off when none. */
+  closeTo?: string[];
 };
+
+/** One of the model home filters' "I want to be close to" choices (the CMS's Close To list). */
+export type FilterChoice = { id: string; label: string };
+
+/** A "my price point is" choice: homes whose priceValue is from `min` up to `max` (no limit when absent). */
+export type PriceBand = FilterChoice & { min: number; max?: number };
+
+/** The model home filters' choices, in order, from the CMS. Either list may be empty. */
+export type ModelHomeFilterOptions = { closeTo: FilterChoice[]; priceBands: PriceBand[] };
 
 export type Location = BasePin & {
   kind: "location";

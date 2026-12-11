@@ -8,6 +8,7 @@ type TextIconCtaProps = {
   /** Flag color for a category using the shared flag icon. */
   color?: string;
   onClick: () => void;
+  className?: string;
 };
 
 export default function TextIconCta({
@@ -15,6 +16,7 @@ export default function TextIconCta({
   icon,
   color,
   onClick,
+  className,
 }: TextIconCtaProps) {
   const tap = useTap(onClick);
 
@@ -22,7 +24,7 @@ export default function TextIconCta({
     <button
       type="button"
       {...tap}
-      className="flex h-[78px] items-center gap-[18px] whitespace-nowrap border-[3.5px] border-mayfair-blue pl-[44px] pr-[7.5px] text-white"
+      className={`flex h-[78px] items-center justify-center gap-[18px] whitespace-nowrap rounded-full border-[3.5px] border-mayfair-blue px-[40px] text-white ${className ?? ""}`}
     >
       <span className="font-vision text-[26px] font-extrabold uppercase leading-none tracking-[0.1em]">
         {text}

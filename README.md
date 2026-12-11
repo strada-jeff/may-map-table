@@ -132,3 +132,12 @@ The app is static files served from **https://maytable.wpenginepowered.com/table
 The kiosk's launch URL is `https://maytable.wpenginepowered.com/table/?kiosk=1` (plus any `&debug=…` flag). `kiosk` turns on Table Monitor reporting; leave it off everywhere else.
 
 `.github/workflows/deploy-theme.yml` deploys `cms/theme/` to `wp-content/themes/maytable/` the same way, on pushes to `main` that change the theme, using the same SSH key secret. It never deletes on the server, so a file removed from the repo has to be removed there by hand. It does overwrite: field groups edited in the production ACF admin are replaced by the repo's `acf-json/` on the next theme deploy, so make field changes locally and commit them.
+
+### Dev install
+
+`.github/workflows/deploy-dev-app.yml` and `deploy-dev-theme.yml` mirror the two production workflows for the **maytabledev** install (https://maytabledev.wpenginepowered.com/table/), at the same paths and with the same path filters. They run on pushes to the `dev` branch, or by hand from the Actions tab for any branch. They use the same `WPE_SSHG_KEY_PRIVATE`, and the app build has its own secrets:
+
+| Secret | Value |
+|---|---|
+| `DEV_VITE_CONTENT_URL` | `https://maytabledev.wpenginepowered.com/wp-json/maytable/v1/content` |
+| `DEV_VITE_MONITOR_KEY` | Optional: same value as `MAYTABLE_KIOSK_KEY` in the dev install's `wp-config.php`. Leave both unset to keep Table Monitor off on dev |

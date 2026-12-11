@@ -4,6 +4,11 @@ import { useCategories } from "../hooks/useCategories";
 import { useBuilders } from "../hooks/useBuilders";
 import { useFilter } from "../hooks/FilterContext";
 import { useDrawer } from "../hooks/DrawerContext";
+import { useSideModal } from "../hooks/SideModalContext";
+import { MODEL_HOMES_CATEGORY_ID } from "../types/pins";
+import { usePinVisible } from "../hooks/usePinVisible";
+import { useModelHomeFilterOptions } from "../hooks/useModelHomeFilterOptions";
+import editPencil from "../assets/icons/edit-pencil.svg";
 import { drawerTransform, useDrawerSwipe } from "../hooks/useDrawerSwipe";
 import DrawerCard from "./DrawerCard";
 import FilterChip from "./FilterChip";
@@ -25,6 +30,8 @@ export default function Drawer() {
   const builders = useBuilders();
   const { activeCategoryId, setActiveCategoryId } = useFilter();
   const toggleTap = useTap(() => setOpen((o) => !o));
+  const { open: openSideModal } = useSideModal();
+  const editFiltersTap = useTap(() => openSideModal("modelHomeFilters"));
   const drawerRef = useRef<HTMLDivElement | null>(null);
   const swipe = useDrawerSwipe(drawerRef, {
     open,
@@ -42,9 +49,11 @@ export default function Drawer() {
     [categories],
   );
 
-  const visiblePins = activeCategoryId
-    ? pins.filter((pin) => pin.categoryId === activeCategoryId)
-    : pins;
+  const pinVisible = usePinVisible();
+  const visiblePins = pins.filter(pinVisible);
+  const filterOptions = useModelHomeFilterOptions();
+  const modelHomesPicked = activeCategoryId === MODEL_HOMES_CATEGORY_ID;
+  const canEditFilters = filterOptions.closeTo.length > 0 || filterOptions.priceBands.length > 0;
 
   return (
     <div
@@ -58,6 +67,11 @@ export default function Drawer() {
           {/* Cards and chips fade out while closed: the peek is wide enough
               (to clear the bezel) that their right edges would show in it. */}
           <div className={`drawer-scroll transition-opacity duration-300 ${open ? "" : "opacity-0"} ml-[calc(var(--bezel)+31px)] flex h-full flex-col gap-[14px] overflow-y-auto pb-[152px] pl-[34px] pr-[64px] pt-[calc(var(--bezel)+51px)]`}>
+            {modelHomesPicked && visiblePins.length === 0 && pins.length > 0 && (
+              <p className="drawer-no-matches pt-[40px] font-vision text-[26px] font-extrabold uppercase leading-[40px] tracking-[2.6px] text-white">
+                No model homes match those filters.
+              </p>
+            )}
             {visiblePins.map((pin) => (
               <DrawerCard
                 key={pin.id}
@@ -93,6 +107,22 @@ export default function Drawer() {
               onClick={() => setActiveCategoryId(category.id)}
             />
           ))}
+          {/* Figma cards_overlay_models' "edit CTA" (2681:12264): under the
+              chips, 25px in from them, only while model homes are the
+              filter and the CMS has filter choices. Padded past its text
+              for a finger, the padding eating into the row gap above. */}
+          {modelHomesPicked && canEditFilters && (
+            <div className="basis-full">
+              <button
+                type="button"
+                {...editFiltersTap}
+                className="drawer-edit-filters -mb-[14px] ml-[25px] mt-[-11px] flex items-center gap-[6px] py-[14px] font-vision text-[24px] font-extrabold uppercase leading-none whitespace-nowrap text-white"
+              >
+                edit model home filters
+                <img src={editPencil} alt="" className="h-[9.56px] w-[22.78px] max-w-none -rotate-45" />
+              </button>
+            </div>
+          )}
         </div>
       </div>
 

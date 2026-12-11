@@ -6,13 +6,7 @@ export type TouchSettings = {
   panThresholdPx: number;
   inertiaStrength: number;
   pinch: { deadZonePx: number; smoothingMs: number };
-  pinTap: {
-    maxMovePx: number;
-    minContactMs: number;
-    mapDriftSlackPx: number;
-    maxScaleChange: number;
-    artTolerancePx: number;
-  };
+  pinTap: { maxMovePx: number; minContactMs: number; mapDriftSlackPx: number; maxScaleChange: number };
 };
 
 // CONFIG.touch, overridable live from ?debug=touch's sliders so the numbers
