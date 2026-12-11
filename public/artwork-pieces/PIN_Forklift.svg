@@ -26,17 +26,11 @@
       .cls-178, .cls-309 {
         fill: #000b29;
       }
-      .cls-568 {
-        clip-path: url(#clippath-239);
-      }
-      .cls-571 {
-        clip-path: url(#clippath-238);
-      }
-      .cls-572 {
-        clip-path: url(#clippath-237);
-      }
       .cls-622 {
         clip-path: url(#clippath-240);
+      }
+      .cls-623 {
+        clip-path: url(#clippath-249);
       }
       .cls-624 {
         clip-path: url(#clippath-246);
@@ -50,8 +44,14 @@
       .cls-627 {
         clip-path: url(#clippath-243);
       }
+      .cls-628 {
+        clip-path: url(#clippath-247);
+      }
       .cls-629 {
         clip-path: url(#clippath-244);
+      }
+      .cls-630 {
+        clip-path: url(#clippath-248);
       }
       .cls-631 {
         clip-path: url(#clippath-245);
@@ -59,7 +59,7 @@
       .cls-88 {
         clip-rule: evenodd;
       }
-      .cls-922 {
+      .cls-935 {
         fill: #7c5448;
       }
     </style>
@@ -283,36 +283,49 @@
     
     
     
-    <clipPath id="clippath-237">
+    
+    
+    
+    <clipPath id="clippath-240">
       <rect class="cls-1" x="1425.42" y="553.5" width="22.69" height="18.14" rx="1.81" ry="1.81" />
     </clipPath>
-    <clipPath id="clippath-238">
+    <clipPath id="clippath-241">
       <rect class="cls-1" x="1448.11" y="553.5" width="22.69" height="18.14" rx="1.81" ry="1.81" />
     </clipPath>
-    <clipPath id="clippath-239">
+    <clipPath id="clippath-242">
       <rect class="cls-1" x="1428.75" y="538.02" width="19.36" height="15.48" rx="1.55" ry="1.55" />
     </clipPath>
-    <clipPath id="clippath-240">
+    <clipPath id="clippath-243">
       <path class="cls-1" d="M1449.66,538.02h16.26c.86,0,1.55.69,1.55,1.55v12.38c0,.85-.69,1.55-1.55,1.55h-16.26c-.85,0-1.55-.7-1.55-1.55v-12.38C1448.11,538.71,1448.81,538.02,1449.66,538.02Z" />
     </clipPath>
-    <clipPath id="clippath-241">
+    <clipPath id="clippath-244">
       <path class="cls-1" d="M1439.98,522.54h16.26c.86,0,1.55.7,1.55,1.55v12.38c0,.86-.69,1.55-1.55,1.55h-16.26c-.85,0-1.55-.69-1.55-1.55v-12.38C1438.43,523.24,1439.13,522.54,1439.98,522.54Z" />
     </clipPath>
-    <clipPath id="clippath-242">
+    <clipPath id="clippath-245">
       <rect class="cls-1" x="1414.35" y="487.77" width="8.42" height="80.8" rx="2.11" ry="2.11" />
     </clipPath>
-    <clipPath id="clippath-243">
+    <clipPath id="clippath-246">
       <circle class="cls-1" cx="1358.72" cy="564.54" r="7.67" transform="translate(-9.38 23.13) rotate(-.97)" />
     </clipPath>
-    <clipPath id="clippath-244">
+    <clipPath id="clippath-247">
       <circle class="cls-1" cx="1358.72" cy="564.54" r="4.02" transform="translate(-3.61 8.78) rotate(-.37)" />
     </clipPath>
-    <clipPath id="clippath-245">
+    <clipPath id="clippath-248">
       <circle class="cls-1" cx="1409.62" cy="561.56" r="11.34" />
     </clipPath>
-    <clipPath id="clippath-246">
+    <clipPath id="clippath-249">
       <path class="cls-88" d="M1409.62,554.55c3.87,0,7,3.14,7,7.01s-3.13,7-7,7-7-3.14-7-7S1405.75,554.55,1409.62,554.55Z" />
     </clipPath>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
     
     
     
@@ -714,33 +727,34 @@
     
     
     
+    
     <g id="PIN_Forklift" data-name="PIN Forklift">
       <g>
         <rect class="cls-266" x="1425.42" y="553.5" width="22.69" height="18.14" rx="1.81" ry="1.81" />
-        <g class="cls-572">
-          <rect class="cls-922" x="1434.39" y="551.18" width="4.75" height="8.53" />
+        <g class="cls-622">
+          <rect class="cls-935" x="1434.39" y="551.18" width="4.75" height="8.53" />
         </g>
         <rect class="cls-266" x="1448.11" y="553.5" width="22.69" height="18.14" rx="1.81" ry="1.81" />
-        <g class="cls-571">
-          <rect class="cls-922" x="1457.08" y="551.18" width="4.75" height="8.53" />
+        <g class="cls-625">
+          <rect class="cls-935" x="1457.08" y="551.18" width="4.75" height="8.53" />
         </g>
         <rect class="cls-266" x="1428.75" y="538.02" width="19.36" height="15.48" rx="1.55" ry="1.55" />
-        <g class="cls-568">
-          <rect class="cls-922" x="1436.41" y="536.04" width="4.05" height="7.28" />
+        <g class="cls-626">
+          <rect class="cls-935" x="1436.41" y="536.04" width="4.05" height="7.28" />
         </g>
         <path class="cls-266" d="M1449.66,538.02h16.26c.86,0,1.55.69,1.55,1.55v12.38c0,.85-.69,1.55-1.55,1.55h-16.26c-.85,0-1.55-.7-1.55-1.55v-12.38C1448.11,538.71,1448.81,538.02,1449.66,538.02Z" />
-        <g class="cls-622">
-          <rect class="cls-922" x="1455.76" y="536.04" width="4.05" height="7.28" />
+        <g class="cls-627">
+          <rect class="cls-935" x="1455.76" y="536.04" width="4.05" height="7.28" />
         </g>
         <path class="cls-266" d="M1439.98,522.54h16.26c.86,0,1.55.7,1.55,1.55v12.38c0,.86-.69,1.55-1.55,1.55h-16.26c-.85,0-1.55-.69-1.55-1.55v-12.38C1438.43,523.24,1439.13,522.54,1439.98,522.54Z" />
-        <g class="cls-625">
-          <rect class="cls-922" x="1446.09" y="520.57" width="4.05" height="7.28" />
+        <g class="cls-629">
+          <rect class="cls-935" x="1446.09" y="520.57" width="4.05" height="7.28" />
         </g>
         <rect class="cls-299" x="1420.84" y="502.34" width="8.19" height="4.4" rx="1.1" ry="1.1" />
         <rect class="cls-299" x="1425.66" y="495.9" width="3.37" height="24.74" rx=".84" ry=".84" />
         <path class="cls-220" d="M1455.15,519.51c0,.08,0,.08-.03.14-.11.2-.45.34-.49.36-.09.04-.52.22-1.26.25q-13.01.56-26.02,1.06c-.12,0-.24-.02-.36-.04-.11-.02-.71-.14-1.12-.75-.06-.09-.42-.62-.27-1.35.01-.05.07-.34.27-.63.41-.61,1.01-.73,1.12-.75.11-.03.23-.05.35-.04,8.68.32,17.36.67,26.03,1.01.11,0,.74.02,1.26.24.04.02.38.16.49.37C1455.15,519.44,1455.15,519.44,1455.15,519.51Z" />
         <rect class="cls-299" x="1414.35" y="487.77" width="8.42" height="80.8" rx="2.11" ry="2.11" />
-        <g class="cls-626">
+        <g class="cls-631">
           <rect class="cls-309" x="1412.31" y="486.64" width="4.85" height="84.75" rx="1.21" ry="1.21" />
         </g>
         <rect class="cls-309" x="1413.13" y="487.1" width="10.5" height="3.52" rx=".88" ry=".88" />
@@ -754,9 +768,9 @@
         <path class="cls-220" d="M1388.43,500.7s3.93-1.05,6.13,4.84c1.78,4.81,11.46,39.14,11.46,39.14l3.47.03-11.57-40.02s-1.82-7.7-7.66-7.18L1388.43,500.7Z" />
         <path class="cls-144" d="M1414.79,544.6v5.53c-1.61-.77-3.41-1.2-5.31-1.2-6.81,0-12.34,5.53-12.34,12.34,0,2.24.59,4.34,1.64,6.15h-31.53c.29-.89.45-1.83.45-2.81,0-4.97-4.04-9.01-9.01-9.01s-9,4.04-9,9.01c0,.98.16,1.92.45,2.81-1.62-.07-2.92-1.41-2.92-3.05v-24.38c0-1.68,1.37-3.05,3.05-3.05h14.91l16.62,19.04,11.21-.28S1394.86,541.12,1414.79,544.6Z" />
         <circle class="cls-299" cx="1358.72" cy="564.54" r="7.67" transform="translate(-9.38 23.13) rotate(-.97)" />
-        <g class="cls-627">
+        <g class="cls-624">
           <circle class="cls-275" cx="1358.72" cy="564.54" r="4.02" transform="translate(-3.61 8.78) rotate(-.37)" />
-          <g class="cls-629">
+          <g class="cls-628">
             <path class="cls-220" d="M1358.72,563.04c.81,0,1.47.67,1.47,1.5s-.66,1.49-1.47,1.49-1.47-.67-1.47-1.49S1357.91,563.04,1358.72,563.04Z" />
             <circle class="cls-299" cx="1358.72" cy="561.73" r=".62" />
             <path class="cls-220" d="M1361.62,563.5c.35,0,.62.27.62.61s-.27.62-.62.62-.61-.28-.61-.62S1361.28,563.5,1361.62,563.5Z" />
@@ -766,9 +780,9 @@
           </g>
         </g>
         <circle class="cls-299" cx="1409.62" cy="561.56" r="11.34" />
-        <g class="cls-631">
+        <g class="cls-630">
           <path class="cls-165" d="M1409.62,554.55c3.87,0,7,3.14,7,7.01s-3.13,7-7,7-7-3.14-7-7S1405.75,554.55,1409.62,554.55Z" />
-          <g class="cls-624">
+          <g class="cls-623">
             <ellipse class="cls-299" cx="1409.62" cy="561.56" rx="2.57" ry="2.61" />
             <path class="cls-220" d="M1409.62,555.59c.59,0,1.08.48,1.08,1.08s-.49,1.08-1.08,1.08-1.08-.49-1.08-1.08S1409.02,555.59,1409.62,555.59Z" />
             <path class="cls-220" d="M1414.68,559.74c.6,0,1.08.48,1.08,1.08s-.48,1.08-1.08,1.08-1.07-.49-1.07-1.08S1414.09,559.74,1414.68,559.74Z" />
@@ -782,6 +796,7 @@
         <path class="cls-220" d="M1364.6,549.7c0,.29-.23.52-.52.52h-7.22c-.28,0-.51-.23-.51-.52s.23-.51.51-.51h7.22C1364.37,549.19,1364.6,549.42,1364.6,549.7Z" />
       </g>
     </g>
+    
     
     
     

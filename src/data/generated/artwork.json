@@ -3,10 +3,10 @@
     "id": "PIN_ABC_blocks",
     "label": "ABC blocks",
     "box": [
-      1874,
-      1188,
+      1852,
+      1208,
       53,
-      43
+      42
     ],
     "map": "whole",
     "lottie": []
@@ -413,10 +413,10 @@
     "id": "PIN_Sandwich",
     "label": "Sandwich",
     "box": [
-      1784,
-      1217,
+      1789,
+      1276,
       50,
-      48
+      47
     ],
     "map": "whole",
     "lottie": []
@@ -465,6 +465,18 @@
       861,
       78,
       52
+    ],
+    "map": "whole",
+    "lottie": []
+  },
+  {
+    "id": "PIN_Shopping_bags_west_2",
+    "label": "Shopping bags west 2",
+    "box": [
+      1928,
+      678,
+      78,
+      51
     ],
     "map": "whole",
     "lottie": []

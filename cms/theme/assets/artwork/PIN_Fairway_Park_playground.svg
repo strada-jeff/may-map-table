@@ -47,8 +47,8 @@
       .cls-402 {
         fill: #f3735a;
       }
-      .cls-800 {
-        clip-path: url(#clippath-611);
+      .cls-802 {
+        clip-path: url(#clippath-624);
       }
       .cls-105 {
         stroke-width: .53px;
@@ -654,11 +654,26 @@
     
     
     
-    <clipPath id="clippath-611">
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    <clipPath id="clippath-624">
       <rect class="cls-1" x="1822.11" y="1183.45" width="11.68" height="7.61" rx=".76" ry=".76" />
     </clipPath>
   </defs>
   <g class="cls-305">
+    
+    
     
     
     
@@ -738,7 +753,7 @@
       
       <g id="PIN_Fairway_Park_playground" data-name="PIN Fairway Park playground">
         <g>
-          <g class="cls-800">
+          <g class="cls-802">
             <rect class="cls-300" x="1821.02" y="1189.68" width="13.81" height="3.34" rx=".83" ry=".83" />
           </g>
           <rect class="cls-107" x="1822.11" y="1183.45" width="11.68" height="7.61" rx=".76" ry=".76" />

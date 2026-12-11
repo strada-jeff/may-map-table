@@ -53,8 +53,8 @@
       .cls-98 {
         stroke-width: .76px;
       }
-      .cls-801 {
-        clip-path: url(#clippath-610);
+      .cls-803 {
+        clip-path: url(#clippath-623);
       }
       .cls-97 {
         stroke-width: .78px;
@@ -653,7 +653,20 @@
     
     
     
-    <clipPath id="clippath-610">
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    <clipPath id="clippath-623">
       <rect class="cls-1" x="2585.75" y="1027.21" width="17.28" height="11.26" rx="1.13" ry="1.13" />
     </clipPath>
     
@@ -733,11 +746,13 @@
     
     
     
+    
+    
     <g id="Playgrounds">
       
       <g id="PIN_Playground_green_east" data-name="PIN Playground green east">
         <g>
-          <g class="cls-801">
+          <g class="cls-803">
             <rect class="cls-300" x="2584.13" y="1036.43" width="20.43" height="4.94" rx="1.24" ry="1.24" />
           </g>
           <rect class="cls-99" x="2585.75" y="1027.21" width="17.28" height="11.26" rx="1.13" ry="1.13" />
